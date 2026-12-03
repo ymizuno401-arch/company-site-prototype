@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700&display=swap" rel="stylesheet" />
-<title>会社サイト試作 C' 上品寄り — Glacierヒーロー試作</title>
+<title>合同会社Barang</title>
 <style>
 :root{
 --green-950:#0a2e23;
@@ -372,6 +372,50 @@ html.js-reveal .reveal{opacity:0;transform:translateY(12px)}
 html.js-reveal .reveal.in{opacity:1;transform:translateY(0);transition-property:opacity,transform;transition-duration:300ms;transition-timing-function:ease-out;transition-delay:var(--d,0ms)}
 }
 </style>
+<style>
+.hg-video, .hg-video-poster {
+  position:absolute;
+  inset:0 0 0 auto;
+  width:84%;
+  height:100%;
+  object-fit:cover;
+  object-position:48% 53%;
+  opacity:.62;
+  mask-image:linear-gradient(270deg,#000 42%,transparent 100%);
+}
+.hg-video { visibility:hidden; }
+.hero[data-video-ready] .hg-video { visibility:visible; }
+.hero[data-video-ready] .hg-video-poster { visibility:hidden; }
+.hg-shade {
+  background:linear-gradient(90deg,transparent,rgba(8,29,24,.62) 48%,transparent),
+             linear-gradient(0deg,rgba(6,24,18,.92),transparent 65%,rgba(6,24,18,.22));
+}
+.hg-video-toggle {
+  position:absolute;
+  right:16px;
+  bottom:44px;
+  z-index:2;
+  min-height:40px;
+  padding:0 12px;
+  border:1px solid rgba(255,255,255,.40);
+  border-radius:5px;
+  color:#f2f5f1;
+  background:#0a2e23;
+  font:500 12px system-ui,sans-serif;
+  cursor:pointer;
+}
+@media(max-width:820px) {
+  .hg-video, .hg-video-poster {
+    width:100%;
+    object-position:53% 50%;
+    mask-image:none;
+  }
+  .hg-shade {
+    background:linear-gradient(90deg,transparent,rgba(8,29,24,.52) 49%,transparent),
+               linear-gradient(0deg,rgba(6,24,18,.94),transparent 75%,rgba(6,24,18,.29));
+  }
+}
+</style>
 </head>
 <body>
 <div id="site-gate" style="position:fixed;inset:0;z-index:99999;background:#14201a;display:flex;align-items:center;justify-content:center;padding:20px;">
@@ -410,9 +454,9 @@ html.js-reveal .reveal.in{opacity:1;transform:translateY(0);transition-property:
 <header class="site">
 <div class="wrap site-inner">
 <a class="brand" href="#top">
-<span class="b-en">ATELIER&nbsp;VERDE</span>
+<span class="b-en">Barang</span>
 <span class="dot" aria-hidden="true"></span>
-<span class="b-jp">会社サイト試作 C'</span>
+<span class="b-jp">合同会社Barang</span>
 </a>
 <nav class="main" aria-label="メインメニュー">
 <a href="#news">お知らせ</a>
@@ -431,6 +475,8 @@ html.js-reveal .reveal.in{opacity:1;transform:translateY(0);transition-property:
 <div class="hero" id="heroGlacier">
 <div class="hg-bg" aria-hidden="true">
 <div class="hg-layer hg-layer-back"></div>
+<img class="hg-video-poster" src="assets/hero-kanako-poster.jpg" alt="" />
+<video class="hg-video" src="assets/hero-kanako.mp4" muted playsinline preload="metadata" aria-hidden="true"></video>
 <div class="hg-layer hg-layer-front"></div>
 <div class="hg-shade"></div>
 </div>
@@ -445,6 +491,7 @@ html.js-reveal .reveal.in{opacity:1;transform:translateY(0);transition-property:
 <div><b>03</b><span>映像・SNSコンテンツの制作支援</span></div>
 </div>
 </div>
+<button class="hg-video-toggle" type="button" hidden>背景動画を再生</button>
 <div class="hg-bar" aria-hidden="true">
 <span>VOICE ✦ COSPLAY</span>
 <span class="hg-scroll">SCROLL<i></i></span>
@@ -604,7 +651,7 @@ html.js-reveal .reveal.in{opacity:1;transform:translateY(0);transition-property:
 </div>
 </div>
 <dl class="company">
-<div><dt>会社名</dt><dd>（正式名称は確定後に掲載）</dd></div>
+<div><dt>会社名</dt><dd>合同会社Barang</dd></div>
 <div><dt>事業内容</dt><dd>声優・タレントのマネジメント／コスプレ・ライブイベントの企画運営／コンテンツ制作／コラボレーション企画</dd></div>
 <div><dt>所在地</dt><dd>東京都内（詳細は確定後に掲載）</dd></div>
 <div><dt>設立</dt><dd>（確定後に掲載）</dd></div>
@@ -673,8 +720,8 @@ html.js-reveal .reveal.in{opacity:1;transform:translateY(0);transition-property:
 <div class="wrap">
 <div class="foot-main">
 <div class="foot-brand">
-<span class="b-en">ATELIER&nbsp;VERDE</span>
-<p>声優×コスプレのエンターテインメント会社（会社サイト試作 C'・上品寄り）</p>
+<span class="b-en">Barang</span>
+<p>声優×コスプレのエンターテインメント会社</p>
 </div>
 <nav class="foot-nav" aria-label="フッターメニュー">
 <a href="#news">お知らせ</a>
@@ -686,7 +733,7 @@ html.js-reveal .reveal.in{opacity:1;transform:translateY(0);transition-property:
 </nav>
 </div>
 <div class="foot-bottom">
-<span>© 2026 ATELIER VERDE — デザイン試作 v3／画像はすべてグレーのダミー枠です</span>
+<span>© 2026 合同会社Barang</span>
 <a class="to-top" href="#top">先頭へ戻る <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></a>
 </div>
 </div>
@@ -809,6 +856,36 @@ window.addEventListener('scroll', function(){
 if(!ticking){ ticking = true; window.requestAnimationFrame(update); }
 }, {passive:true});
 update();
+})();
+</script>
+<script>
+(() => {
+  const hero = document.getElementById('heroGlacier');
+  const video = hero.querySelector('.hg-video');
+  const control = hero.querySelector('.hg-video-toggle');
+  video.muted = true;
+  control.hidden = video.readyState < 2;
+
+  function sync() {
+    control.textContent = video.ended ? '背景動画をもう一度再生' : video.paused ? '背景動画を再生' : '背景動画を停止';
+  }
+
+  video.addEventListener('loadeddata', () => { control.hidden = false; });
+  video.addEventListener('playing', () => {
+    hero.setAttribute('data-video-ready', '');
+    control.hidden = false;
+    sync();
+  });
+  video.addEventListener('pause', sync);
+  video.addEventListener('ended', sync);
+  control.addEventListener('click', () => {
+    if (video.ended) video.currentTime = 0;
+    if (video.paused) video.play().catch(sync);
+    else video.pause();
+  });
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    video.play().catch(sync);
+  }
 })();
 </script>
 </body>

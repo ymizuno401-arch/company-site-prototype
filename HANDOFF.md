@@ -2,6 +2,12 @@
 
 更新日：2026-12-01 / 記録者：Muse（デザイン試作の追記）・Codex
 
+## 2026-12-03 / Codex / Barang ヒーローの採用動画
+
+- `cprime-glacier/index.html` のヒーローで、肩から起き上がり、まばたきして微笑む4秒のMP4を採用。初回は一度だけ再生し、最後の姿勢を保持する。再生ボタンで見直せる。
+- 素材は `cprime-glacier/assets/hero-kanako.mp4` と `hero-kanako-poster.jpg`。ChromeのPC幅・スマホ幅で再生、最終姿勢の保持、再再生を確認済み。社名は合同会社Barangに揃えた。
+- 既存の閲覧パス画面・CMSデータは維持。ユーザー承認により既存のGitHub Pagesに反映する。既存方式では動画URLへの直接アクセスが可能。
+
 ## デザイン試作（2026-12-01 / Muse）
 
 - 上品版C'（cprime/）の複製にデザイン試作を3版公開した。中身・データ・CMSには触れていない。
