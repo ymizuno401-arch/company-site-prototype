@@ -415,6 +415,19 @@ html.js-reveal .reveal.in{opacity:1;transform:translateY(0);transition-property:
                linear-gradient(0deg,rgba(6,24,18,.94),transparent 75%,rgba(6,24,18,.29));
   }
 }
+.member .member-photo {
+  display:block;
+  width:100%;
+  aspect-ratio:4/5;
+  object-fit:cover;
+  object-position:50% var(--portrait-y,28%);
+  border-bottom:1px solid var(--line);
+}
+.members-photo-note {
+  margin:0 0 22px;
+  color:var(--ink-soft);
+  font-size:.875rem;
+}
 </style>
 </head>
 <body>
@@ -603,21 +616,22 @@ html.js-reveal .reveal.in{opacity:1;transform:translateY(0);transition-property:
 </div>
 
 <div class="group-label"><h3>所属メンバー</h3><span class="count">声優・コスプレイヤー</span></div>
+<p class="members-photo-note">掲載写真はすべて、かなこさんの写真を使ったダミーです。</p>
 <div class="member-grid">
 <article class="member">
-<div class="frame" role="img" aria-label="メンバーポートレートのダミー枠"><span class="f-cap" aria-hidden="true">FIG. 06</span><span class="f-label">ポートレート</span><span class="f-size">推奨 800 × 1000</span></div>
+<img class="member-photo" src="assets/member-a.jpg" loading="lazy" decoding="async" alt="" style="--portrait-y:24%" />
 <div class="m-body"><span class="m-role">VOICE ACTOR</span><h4>メンバー A</h4><p>アニメ・ゲーム出演／ナレーション</p></div>
 </article>
 <article class="member">
-<div class="frame" role="img" aria-label="メンバーポートレートのダミー枠"><span class="f-cap" aria-hidden="true">FIG. 07</span><span class="f-label">ポートレート</span><span class="f-size">推奨 800 × 1000</span></div>
+<img class="member-photo" src="assets/member-b.jpg" loading="lazy" decoding="async" alt="" style="--portrait-y:24%" />
 <div class="m-body"><span class="m-role">COSPLAYER</span><h4>メンバー B</h4><p>イベント出演／衣装制作</p></div>
 </article>
 <article class="member">
-<div class="frame" role="img" aria-label="メンバーポートレートのダミー枠"><span class="f-cap" aria-hidden="true">FIG. 08</span><span class="f-label">ポートレート</span><span class="f-size">推奨 800 × 1000</span></div>
+<img class="member-photo" src="assets/member-c.jpg" loading="lazy" decoding="async" alt="" style="--portrait-y:24%" />
 <div class="m-body"><span class="m-role">VOICE ACTOR</span><h4>メンバー C</h4><p>配信・ラジオ／歌唱</p></div>
 </article>
 <article class="member">
-<div class="frame" role="img" aria-label="メンバーポートレートのダミー枠"><span class="f-cap" aria-hidden="true">FIG. 09</span><span class="f-label">ポートレート</span><span class="f-size">推奨 800 × 1000</span></div>
+<img class="member-photo" src="assets/member-d.jpg" loading="lazy" decoding="async" alt="" style="--portrait-y:29%" />
 <div class="m-body"><span class="m-role">COSPLAYER</span><h4>メンバー D</h4><p>ステージ出演／撮影会</p></div>
 </article>
 </div>
@@ -625,15 +639,15 @@ html.js-reveal .reveal.in{opacity:1;transform:translateY(0);transition-property:
 <div class="group-label"><h3>制作スタッフ</h3><span class="count">企画・制作・運営</span></div>
 <div class="member-grid staff">
 <article class="member">
-<div class="frame" role="img" aria-label="スタッフポートレートのダミー枠"><span class="f-cap" aria-hidden="true">FIG. 10</span><span class="f-label">ポートレート</span><span class="f-size">推奨 800 × 1000</span></div>
+<img class="member-photo" src="assets/staff-a.jpg" loading="lazy" decoding="async" alt="" style="--portrait-y:25%" />
 <div class="m-body"><span class="m-role">PRODUCER</span><h4>スタッフ A</h4><p>事業企画／マネジメント統括</p></div>
 </article>
 <article class="member">
-<div class="frame" role="img" aria-label="スタッフポートレートのダミー枠"><span class="f-cap" aria-hidden="true">FIG. 11</span><span class="f-label">ポートレート</span><span class="f-size">推奨 800 × 1000</span></div>
+<img class="member-photo" src="assets/staff-b.jpg" loading="lazy" decoding="async" alt="" style="--portrait-y:24%" />
 <div class="m-body"><span class="m-role">DIRECTOR</span><h4>スタッフ B</h4><p>映像・配信ディレクション</p></div>
 </article>
 <article class="member">
-<div class="frame" role="img" aria-label="スタッフポートレートのダミー枠"><span class="f-cap" aria-hidden="true">FIG. 12</span><span class="f-label">ポートレート</span><span class="f-size">推奨 800 × 1000</span></div>
+<img class="member-photo" src="assets/staff-c.jpg" loading="lazy" decoding="async" alt="" style="--portrait-y:22%" />
 <div class="m-body"><span class="m-role">DESIGNER</span><h4>スタッフ C</h4><p>衣装・グラフィックデザイン</p></div>
 </article>
 </div>
