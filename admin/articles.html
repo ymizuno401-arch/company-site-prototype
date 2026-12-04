@@ -29,7 +29,7 @@ label{font-size:12px;font-weight:800;color:#4a5750;display:block;margin:12px 0 4
 
 /* SNS-like simplicity */
 #savePubBtn,#mSavePub{background:#0c3b2e!important;color:#fff!important;border-color:#0c3b2e!important;font-size:15px!important;font-weight:800!important;padding:10px 20px!important}
-#saveDraftBtn,#saveReviewBtn,#saveSchedBtn,#mSaveDraft{background:#fff!important;color:#555!important}
+#saveDraftBtn,#saveSchedBtn,#mSaveDraft{background:#fff!important;color:#555!important}
 .badge.pub{background:#0c3b2e;color:#fff}.badge.sch{background:#1d6fb8;color:#fff}.badge.rev{background:#c26a00;color:#fff}
 details:has(#ghOwner){opacity:.75}
 details:has(#ghOwner) summary{font-size:13px}
@@ -248,6 +248,14 @@ body:has(#editor:not([hidden]))>.article-nav{max-width:1200px}
 #blocks{overflow-anchor:none}
 #listActionStatus:empty{display:none}
 @media(max-width:680px){.article-list-row{flex-wrap:wrap;gap:0;padding-bottom:10px}.article-list-controls{justify-content:flex-end;width:100%}}
+</style><style id="articleListStatus">
+.article-list-details{display:grid;gap:6px;justify-items:start;min-width:138px}
+.article-state{display:inline-block;border-radius:5px;padding:3px 7px;background:#e9eeeb;color:#3c5144;font-size:12px;font-weight:680}
+.article-state[data-state="published"]{background:#dcefe0;color:#164a2b}
+.article-state[data-state="draft"]{background:#eeefed;color:#414842}
+.article-state[data-state="scheduled"],.article-state[data-state="review"]{background:#f5ebd6;color:#6b4d16}
+.article-updated{font-size:12px;color:#58675d;font-variant-numeric:tabular-nums}
+@media(max-width:680px){.article-list-details{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:0 6px 8px}}
 </style></head><body data-admin-page="articles">
 <div id="site-gate" style="position:fixed;inset:0;z-index:99999;background:#14201a;display:flex;align-items:center;justify-content:center;padding:20px;">
   <div style="background:#fff;border-radius:14px;padding:28px 24px;max-width:340px;width:100%;text-align:center;font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans','Noto Sans JP',sans-serif;">
@@ -357,7 +365,19 @@ function canPublish(){return role==='admin'||role==='editor'}
 function canPreviewUrl(){return role==='admin'||role==='editor'}
 function canDelete(){return role==='admin'||role==='editor'}
 const catName={info:'お知らせ',interview:'インタビュー',event:'イベント',media:'メディア'};
-function save(){safeSet(KEY,JSON.stringify(arts));renderList();renderPreview()}
+function saveArticles(){
+ let prior=[];
+ try{prior=JSON.parse(safeGet(KEY)||'[]')}catch(e){}
+ const previous=new Map((Array.isArray(prior)?prior:[]).map(record=>[record.id,record]));
+ const content=({updatedAt,listOrder,...fields})=>JSON.stringify(fields);
+ const now=new Date().toISOString();
+ for(const record of arts){
+   const before=previous.get(record.id);
+   if(!before||content(record)!==content(before))record.updatedAt=now;
+ }
+ return safeSet(KEY,JSON.stringify(arts));
+}
+function save(){saveArticles();renderList();renderPreview()}
 function showArticleView(id,focusId){for(const panel of ["articleList","editor","articlePreview"])document.getElementById(panel).hidden=panel!==id;window.scrollTo(0,0);document.getElementById(focusId)?.focus({preventScroll:true})}
 function goEditor(focus){showArticleView("editor",focus?"articleTitle":"composeHeading")}
 document.getElementById("backToEditor").onclick=()=>goEditor(false);
@@ -365,6 +385,7 @@ function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt
 const safeUrl=u=>{u=String(u||'').replace(/[\u0000-\u0020]+/g,'');if(!u)return '';if(/^(https?:|mailto:|tel:)/i.test(u))return u;if(u[0]==='#'||u.startsWith('/')||u.startsWith('./')||u.startsWith('../'))return u;if(!/^[a-z][a-z0-9+.-]*:/i.test(u))return u;return ''};
 function get(){return arts.find(a=>a.id===cur)}
 function keyPointsHtml(a){const pts=(a.keyPoints||'').split('\n').map(s=>s.trim()).filter(Boolean);return pts.length?'<section style="border:1px solid #d9d7cd;border-radius:10px;padding:12px 16px;margin:16px 0"><b>要点</b><ul>'+pts.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul></section>':''}
+const articleDateTime=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function orderedArticles(){
  return [...arts].sort((a,b)=>(a.listOrder??-1)-(b.listOrder??-1)||String(b.date||'').localeCompare(String(a.date||'')));
 }
@@ -375,11 +396,20 @@ function renderList(){
  for(const [index,a] of visible.entries()){
   const row=document.createElement('div');row.className='article-list-row';
   const b=document.createElement('button');b.type='button';b.className='art';
-  const state={draft:"下書き",review:"確認待ち",scheduled:"予約",published:"公開中"}[a.status]||"";
+  const state={draft:"非公開（下書き）",review:"確認待ち",scheduled:"予約",published:"公開中"}[a.status]||"非公開";
+  const badge=document.createElement('span');badge.className='article-state';badge.dataset.state=a.status;badge.textContent=state;
   const title=document.createElement('b');title.textContent=a.title||'（無題）';
   const meta=document.createElement('span');meta.className='article-meta';
-  meta.textContent=[catName[a.cat],a.date,state].filter(Boolean).join(' · ');
+  meta.textContent=[catName[a.cat],a.date?'掲載日 '+a.date.replaceAll('-','/'):''].filter(Boolean).join(' · ');
+  const updated=document.createElement('span');updated.className='article-updated';
+  const instant=Date.parse(a.updatedAt);
+  if(Number.isFinite(instant)){
+    const time=document.createElement('time');time.dateTime=a.updatedAt;
+    time.textContent=articleDateTime.format(instant);
+    updated.append('最終更新 ',time);
+  }else updated.textContent='最終更新 未記録';
   b.append(title,meta);
+  const details=document.createElement('div');details.className='article-list-details';details.append(badge,updated);
   b.onclick=()=>{cur=a.id;renderEditor();renderPreview();goEditor(false)};
   const controls=document.createElement('div');controls.className='article-list-controls';
   function action(label,description,disabled,handler){
@@ -388,7 +418,7 @@ function renderList(){
    button.onclick=handler;controls.append(button);return button;
   }
   function saveListChange(message,remote){
-   if(!safeSet(KEY,JSON.stringify(arts))){document.getElementById('listActionStatus').textContent='この端末に保存できませんでした。';return}
+   if(!saveArticles()){document.getElementById('listActionStatus').textContent='この端末に保存できませんでした。';return}
    renderList();document.getElementById('listActionStatus').textContent=message;
    if(remote)document.dispatchEvent(new Event('barang:save-article'));
   }
@@ -415,7 +445,7 @@ function renderList(){
    if(cur===a.id)cur=arts[0]?.id;
    saveListChange('記事を削除しました。',remote);
   });
-  row.dataset.row=a.id;row.append(b,controls);box.append(row);
+  row.dataset.row=a.id;row.append(b,details,controls);box.append(row);
  }
  if(!box.children.length){const empty=document.createElement('p');empty.className='note';empty.textContent='該当する記事はありません。';box.append(empty)}
 }
@@ -437,9 +467,9 @@ function renderEditor(){
  <div class="grid2"><div><label for="articleCategory">種類</label><select id="articleCategory" data-k="cat">
   ${Object.entries(catName).map(([k,v])=>`<option value="${k}" ${a.cat===k?'selected':''}>${v}</option>`).join('')}</select></div>
  <div><label for="articleDisplayDate">記事に表示する日付</label><input id="articleDisplayDate" type="date" data-k="date" value="${esc(a.date)}"><p class="note">一覧と記事に掲載する日付です。</p></div></div>
- <details class="drawer" id="reviewSchedule"><summary>記事の状態・予約投稿</summary><div class="grid2"><div><label>状態</label><select data-k="status"><option value="draft" ${a.status==='draft'?'selected':''}>下書き</option><option value="review" ${a.status==='review'?'selected':''}>確認依頼</option><option value="scheduled" ${a.status==='scheduled'?'selected':''}>予約</option><option value="published" ${a.status==='published'?'selected':''}>公開</option></select></div>
+ <details class="drawer" id="reviewSchedule"><summary>予約投稿・状態</summary><div class="grid2"><div><label>状態</label><select data-k="status"><option value="draft" ${a.status==='draft'?'selected':''}>下書き</option><option value="review" ${a.status==='review'?'selected':''}>確認依頼</option><option value="scheduled" ${a.status==='scheduled'?'selected':''}>予約</option><option value="published" ${a.status==='published'?'selected':''}>公開</option></select></div>
  <div><label for="articlePublishAt">予約公開日時</label><input id="articlePublishAt" type="datetime-local" data-k="publishAt" value="${esc(a.publishAt||'')}"></div></div>
- <div class="schedule-actions"><button id="saveReviewBtn">確認URLを作る</button><button id="saveSchedBtn">予約投稿</button></div></details><details class="drawer" id="credDrawer"><summary>関係者クレジット <span class="cnt">（話し手＝インタビュー対象者／聞き手／撮影／文。何人でも追加できます）</span></summary>
+ <div class="schedule-actions"><button id="saveSchedBtn">予約投稿</button></div></details><details class="drawer" id="credDrawer"><summary>関係者クレジット <span class="cnt">（話し手＝インタビュー対象者／聞き手／撮影／文。何人でも追加できます）</span></summary>
  <div id="credits"></div>
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
  <button class="small" data-addcredit="subject">＋ 話し手（対象者）</button><button class="small" data-addcredit="interviewer">＋ 聞き手</button><button class="small" data-addcredit="photographer">＋ 撮影</button><button class="small" data-addcredit="writer">＋ 文</button>
@@ -486,7 +516,7 @@ function renderEditor(){
  <div id="seoCheck" class="note" style="margin-top:8px"></div>
  <details style="margin-top:8px"><summary style="font-size:13px;font-weight:700;cursor:pointer">構造化データ（JSON-LD）を見る</summary><pre id="ldPreview" style="white-space:pre-wrap;font-size:11px;background:#fff;border:1px solid #ddd;border-radius:8px;padding:10px"></pre></details>
  </details>
- <details class="drawer review-links" id="reviewLinks"><summary>確認URL</summary>
+ <details class="drawer review-links" id="reviewLinks"><summary>確認URLを作る・コピーする</summary>
  <p class="note">今の原稿をURLに入れて共有します。リンクを知っている人が開けます。内容を直した場合は、新しく作成してください。</p>
  <label for="pvUrl">共有用URL</label>
  <input id="pvUrl" readonly placeholder="まだ作成していません">
@@ -497,7 +527,7 @@ function renderEditor(){
  const tf=ed.querySelector('#thumbFile');ed.querySelector('#thumbUp').addEventListener('click',()=>tf.click());tf.addEventListener('change',async()=>{const f=tf.files[0];if(!f)return;try{a.thumb=await readImageFile(f,960);save();renderEditor();renderPreview();if(storageWarn())alert('保存しました。ただブラウザ内の保存容量が残り少なめです。大きな画像はURL指定か、GitHub直結後のアップロードが安全です。')}catch(e){alert('読み込めませんでした。別の画像で試してください。')}});
  const credBox=ed.querySelector('#credits');
  const rerenderAt=id=>{const y=window.scrollY;renderEditor();document.querySelector(id)?.focus({preventScroll:true});window.scrollTo(0,y)};
- (a.credits||[]).forEach((c,ci)=>{if(!c.color)c.color=palette[(ci+1)%palette.length];const row=document.createElement('div');row.className='credit-row';row.innerHTML=`<select data-cr="role">${Object.entries(roleName).map(([k,v])=>`<option value="${k}" ${c.role===k?'selected':''}>${v}</option>`).join('')}</select><input data-cr="name" value="${esc(c.name)}" placeholder="名前"><input type="color" data-cr="color" value="${esc(c.color)}" title="この人の色（話者の色）" style="width:40px;height:34px;padding:1px"><div class="credit-actions"><button type="button" class="small" data-cr="up" aria-label="上に移動" ${ci===0?"disabled":""}>↑</button><button type="button" class="small" data-cr="down" aria-label="下に移動" ${ci===a.credits.length-1?"disabled":""}>↓</button><button type="button" class="small danger" data-cr="del">削除</button></div>`;row.querySelector('[data-cr="role"]').addEventListener('input',e=>{c.role=e.target.value;save();renderSpeakers()});row.querySelector('[data-cr="name"]').addEventListener('input',e=>{c.name=e.target.value;save();renderSpeakers()});row.querySelector('[data-cr="color"]').addEventListener('input',e=>{c.color=e.target.value;save();renderSpeakers()});row.querySelector('[data-cr="del"]').addEventListener('click',()=>{a.credits.splice(ci,1);save();rerenderAt('#credDrawer summary')});for(const [direction,step] of [['up',-1],['down',1]])row.querySelector('[data-cr="'+direction+'"]').onclick=()=>{const target=ci+step;if(target<0||target>=a.credits.length)return;[a.credits[ci],a.credits[target]]=[a.credits[target],a.credits[ci]];save();rerenderAt('#credits .credit-row:nth-child('+(target+1)+') [data-cr="name"]')};credBox.appendChild(row)});
+ (a.credits||[]).forEach((c,ci)=>{const color=c.color||palette[(ci+1)%palette.length];const row=document.createElement('div');row.className='credit-row';row.innerHTML=`<select data-cr="role">${Object.entries(roleName).map(([k,v])=>`<option value="${k}" ${c.role===k?'selected':''}>${v}</option>`).join('')}</select><input data-cr="name" value="${esc(c.name)}" placeholder="名前"><input type="color" data-cr="color" value="${esc(color)}" title="この人の色（話者の色）" style="width:40px;height:34px;padding:1px"><div class="credit-actions"><button type="button" class="small" data-cr="up" aria-label="上に移動" ${ci===0?"disabled":""}>↑</button><button type="button" class="small" data-cr="down" aria-label="下に移動" ${ci===a.credits.length-1?"disabled":""}>↓</button><button type="button" class="small danger" data-cr="del">削除</button></div>`;row.querySelector('[data-cr="role"]').addEventListener('input',e=>{c.role=e.target.value;save();renderSpeakers()});row.querySelector('[data-cr="name"]').addEventListener('input',e=>{c.name=e.target.value;save();renderSpeakers()});row.querySelector('[data-cr="color"]').addEventListener('input',e=>{c.color=e.target.value;save();renderSpeakers()});row.querySelector('[data-cr="del"]').addEventListener('click',()=>{a.credits.splice(ci,1);save();rerenderAt('#credDrawer summary')});for(const [direction,step] of [['up',-1],['down',1]])row.querySelector('[data-cr="'+direction+'"]').onclick=()=>{const target=ci+step;if(target<0||target>=a.credits.length)return;[a.credits[ci],a.credits[target]]=[a.credits[target],a.credits[ci]];save();rerenderAt('#credits .credit-row:nth-child('+(target+1)+') [data-cr="name"]')};credBox.appendChild(row)});
  ed.querySelectorAll('[data-addcredit]').forEach(b=>b.addEventListener('click',()=>{a.credits=a.credits||[];a.credits.push({role:b.dataset.addcredit,name:''});save();rerenderAt('#credits .credit-row:last-child [data-cr="name"]')}));
  const blockBox=ed.querySelector('#blocks');const openBlocks=articleBlockOpen;const blockFields={image:[['title','名前／見出し'],['url','画像URL・ファイル名'],['meta','alt（画像の説明・SEO用）'],['caption','キャプション']],video:[['title','見出し'],['url','動画URL（MP4／WebM）'],['url2','ポスター画像URL（任意）'],['caption','キャプション']],youtube:[['title','動画タイトル'],['url','YouTubeのURL']],book:[['title','商品名・書籍名'],['meta','著者／メーカー・ブランド／出版社'],['url2','楽天のURL'],['url','AmazonのURL'],['url3','KindleのURL'],['caption','紹介文（任意）']],event:[['title','イベント名'],['meta','日時｜会場'],['url','詳細・チケットのURL'],['caption','補足（任意）']]};
  (a.blocks||[]).forEach((b,bi)=>{const card=document.createElement('details');card.className='extra-card';card.open=openBlocks.get(b)??true;card.ontoggle=()=>openBlocks.set(b,card.open);const summary=document.createElement('summary');summary.textContent=blockName[b.type]||b.type;const row=document.createElement('div');row.innerHTML=`<div style="display:flex;gap:6px;align-items:center"><b style="flex:1;font-size:13px">${blockName[b.type]||b.type}</b><button class="small" data-ba="up">↑</button><button class="small" data-ba="down">↓</button><button class="small danger" data-ba="del">削除</button></div>`+(blockFields[b.type]||[]).map(([k,lab])=>`<label>${lab}</label><input data-bk="${k}" value="${esc(b[k]||'')}">`).join('');row.querySelectorAll('[data-bk]').forEach(inp=>inp.addEventListener('input',e=>{b[e.target.dataset.bk]=e.target.value;save()}));row.querySelectorAll('[data-ba]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -522,13 +552,13 @@ function renderEditor(){
  if(b.url&&b.type==='video')row.insertAdjacentHTML('beforeend','<video src="'+esc(b.url)+'" controls preload="metadata" style="max-width:260px;border-radius:8px;margin-top:8px"></video>')}
  card.append(summary,row);blockBox.append(card)});
  ed.querySelectorAll('[data-addblock]').forEach(btn=>btn.addEventListener('click',()=>{a.blocks=a.blocks||[];a.blocks.push({type:btn.dataset.addblock,title:'',url:'',url2:'',url3:'',meta:'',caption:'',isbn:'',cover:''});save();rerenderAt('#blocks > .extra-card:last-child [data-bk="title"]')}));
- const rbox=ed.querySelector('#relatedBox');if(!Array.isArray(a.related)||!a.related.length)a.related=autoRelated(a);
+ const rbox=ed.querySelector('#relatedBox');let related=Array.isArray(a.related)&&a.related.length?a.related: autoRelated(a);
  const others=arts.filter(o=>o.id!==a.id);if(!others.length)rbox.innerHTML='<span style="color:#888;font-size:13px">ほかの記事がまだありません</span>';
- others.map(o=>({o,s:relatedScore(a,o)})).sort((x,y)=>y.s-x.s).forEach(({o,s})=>{const lab=document.createElement('label');lab.style.cssText='display:flex;gap:8px;align-items:flex-start;padding:7px 8px;border:1px solid #e3e1d8;border-radius:8px;margin-top:6px;background:#fbfaf7;font-weight:400';const cb=document.createElement('input');cb.type='checkbox';cb.style.cssText='width:auto;margin-top:4px';cb.checked=a.related.includes(o.id);cb.addEventListener('change',()=>{if(cb.checked)a.related.push(o.id);else a.related=a.related.filter(id=>id!==o.id);save();renderPreview()});lab.appendChild(cb);const sp=document.createElement('span');sp.innerHTML=`<b>${esc(o.title||'（タイトル未設定）')}</b> <span style="color:#777;font-size:12px">${esc(catName[o.cat]||'')}｜${esc(o.date||'')}｜関連度 ${s}</span>`;lab.appendChild(sp);rbox.appendChild(lab)});
+ others.map(o=>({o,s:relatedScore(a,o)})).sort((x,y)=>y.s-x.s).forEach(({o,s})=>{const lab=document.createElement('label');lab.style.cssText='display:flex;gap:8px;align-items:flex-start;padding:7px 8px;border:1px solid #e3e1d8;border-radius:8px;margin-top:6px;background:#fbfaf7;font-weight:400';const cb=document.createElement('input');cb.type='checkbox';cb.style.cssText='width:auto;margin-top:4px';cb.checked=related.includes(o.id);cb.addEventListener('change',()=>{related=cb.checked?[...related,o.id]:related.filter(id=>id!==o.id);a.related=related;save();renderPreview()});lab.appendChild(cb);const sp=document.createElement('span');sp.innerHTML=`<b>${esc(o.title||'（タイトル未設定）')}</b> <span style="color:#777;font-size:12px">${esc(catName[o.cat]||'')}｜${esc(o.date||'')}｜関連度 ${s}</span>`;lab.appendChild(sp);rbox.appendChild(lab)});
  ed.querySelector('#relatedAuto').addEventListener('click',()=>{a.related=autoRelated(a);save();renderEditor();renderPreview()});
  const slugInp=ed.querySelector('#slugInput'),slugMsg=ed.querySelector('#slugMsg');
  function checkSlug(){const raw=slugInp.value;const clean=sanitizeSlug(raw);const dup=arts.some(x=>x.id!==a.id&&x.slug&&x.slug===clean&&clean);if(raw&&clean!==raw.toLowerCase().trim())slugMsg.textContent='日本語や記号は使えないので、英小文字・数字・ハイフンだけに直して保存します。';else if(dup)slugMsg.textContent='警告：このパーマリンクは他の記事と重なっています。変えてください。';else slugMsg.textContent=clean?('公開URL： '+articleUrl({...a,slug:clean})):'空欄なら公開時に自動生成します。';slugMsg.style.color=dup?'#b00020':'#666';return clean}
- slugInp.addEventListener('input',()=>{a.slug=checkSlug();safeSet(KEY,JSON.stringify(arts));renderPreview()});
+ slugInp.addEventListener('input',()=>{a.slug=checkSlug();saveArticles();renderPreview()});
  slugInp.addEventListener('blur',()=>{a.slug=checkSlug();slugInp.value=a.slug;save()});
  ed.querySelector('#slugAuto').addEventListener('click',()=>{a.slug=autoSlug(a);slugInp.value=a.slug;checkSlug();save();renderPreview()});
  checkSlug();
@@ -570,7 +600,7 @@ function renderEditor(){
  const picker=ed.querySelector("#bodyPhotoFile");let photoRange;
  ed.querySelector("#insertBodyPhoto").onclick=()=>{if(body.contentEditable==="false")return;const selection=getSelection();photoRange=selection.rangeCount&&body.contains(selection.getRangeAt(0).commonAncestorContainer)?selection.getRangeAt(0).cloneRange():selectionRange;picker.click()};
  picker.onchange=async()=>{const file=picker.files[0],range=photoRange;if(!file)return;try{const src=await readImageFile(file,960);if(!body.isConnected)return;const image=document.createElement("img");image.src=src;image.alt="";if(range&&body.contains(range.commonAncestorContainer)){range.collapse(false);range.insertNode(image)}else body.append(image);a.body=body.innerHTML;save();body.focus()}catch(e){alert("写真を読み込めませんでした")}finally{picker.value=""}};
- body.addEventListener('input',()=>{a.body=body.innerHTML;safeSet(KEY,JSON.stringify(arts));renderPreview()});
+ body.addEventListener('input',()=>{a.body=body.innerHTML;saveArticles();renderPreview()});
  ed.querySelectorAll('[data-cmd]').forEach(b=>b.addEventListener('click',()=>{document.execCommand(b.dataset.cmd,false,b.dataset.val||null);body.focus();a.body=body.innerHTML;save()}));
  ed.querySelector('#linkBtn').onclick=()=>{const u=prompt('リンク先URL');if(u){if(!safeUrl(u)){alert('http:// または https:// で始まるURLだけ使えます');return}document.execCommand('createLink',false,u)}a.body=body.innerHTML;save()};
  // 文字色：選択範囲に色を付ける
@@ -586,7 +616,8 @@ function renderEditor(){
    for(const person of speakers){
      const chip=document.createElement('button');
      chip.type='button';chip.textContent=person.name;
-     chip.style.color=person.color;
+     const color=person.color||palette[((a.credits||[]).indexOf(person)+1)%palette.length];
+     chip.style.color=color;
      chip.addEventListener('mousedown',event=>event.preventDefault());
      chip.onclick=()=>{
        if(body.contentEditable==='false')return;
@@ -599,7 +630,7 @@ function renderEditor(){
        }
        body.focus();selection.removeAllRanges();selection.addRange(range);
        document.execCommand('styleWithCSS',false,true);
-       document.execCommand('foreColor',false,person.color);
+       document.execCommand('foreColor',false,color);
        a.body=body.innerHTML;save();
        ed.querySelector('#speakerHint').textContent=person.name+'の色を反映しました。';
      };
@@ -620,7 +651,7 @@ function renderEditor(){
    const notice=ed.querySelector('#reviewLinkStatus');
    ed.querySelector('#reviewLinks').open=true;
    reviewLink='';ed.querySelector('#pvUrl').value='';copy.disabled=true;
-   if(!a.title.trim()){notice.textContent='タイトルを入れてください。';ed.querySelector('#articleTitle').focus();return}
+   if(!a.title.trim()){notice.textContent='上のタイトル欄にタイトルを入れてから、確認URLを作ってください。';return}
    issue.disabled=true;
    try{
      const snapshot={title:a.title,date:a.date,summary:a.summary,body:a.body,thumb:a.thumb,credits:creditsText(a),blocks:a.blocks};
@@ -654,16 +685,15 @@ function _ghAuto(){
  document.dispatchEvent(new Event('barang:save-article'));
 }
 
- function _doSave(st){if(st==='scheduled'&&!a.publishAt){alert('予約日時を入れてください');const pf=ed.querySelector('[data-k="publishAt"]');if(pf){pf.closest('details').open=true;pf.closest("details").parentElement.open=true;pf.scrollIntoView({behavior:'smooth'});pf.focus()}return}a.status=st;if(st==='published'){delete a.reviewToken;if(!a.slug)a.slug=autoSlug(a);if(a.previewToken){delete a.previewToken;delete a.previewIssuedAt;setTimeout(()=>alert('公開にしたので、確認用URLは自動で取り消しました。公開側に置いた確認用ファイルも消してください。'),60)}}const stored=safeSet(KEY,JSON.stringify(arts));renderList();renderPreview();renderEditor();if(!stored){document.querySelector('#saveMsg').textContent='この端末に保存できませんでした。写真の容量をご確認ください。';return}_afterSave(st==='draft'?'下書き':st==='review'?'確認依頼':st==='scheduled'?'予約':'公開待ち');if(st!=='draft')_ghAuto()}
+ function _doSave(st){if(st==='scheduled'&&!a.publishAt){alert('予約日時を入れてください');const pf=ed.querySelector('[data-k="publishAt"]');if(pf){pf.closest('details').open=true;pf.closest("details").parentElement.open=true;pf.scrollIntoView({behavior:'smooth'});pf.focus()}return}a.status=st;if(st==='published'){delete a.reviewToken;if(!a.slug)a.slug=autoSlug(a);if(a.previewToken){delete a.previewToken;delete a.previewIssuedAt;setTimeout(()=>alert('公開にしたので、確認用URLは自動で取り消しました。公開側に置いた確認用ファイルも消してください。'),60)}}const stored=saveArticles();renderList();renderPreview();renderEditor();if(!stored){document.querySelector('#saveMsg').textContent='この端末に保存できませんでした。写真の容量をご確認ください。';return}_afterSave(st==='draft'?'下書き':st==='review'?'確認依頼':st==='scheduled'?'予約':'公開待ち');if(st!=='draft')_ghAuto()}
  const _bd=ed.querySelector('#saveDraftBtn');if(_bd)_bd.onclick=()=>_doSave('draft');
- const _br=ed.querySelector('#saveReviewBtn');if(_br)_br.onclick=makeReviewLink;
  const _bs=ed.querySelector('#saveSchedBtn');if(_bs){_bs.onclick=()=>_doSave('scheduled');if(!canPublish()){_bs.disabled=true;_bs.style.opacity=.5}}
  const _bp=ed.querySelector('#savePubBtn');if(_bp){_bp.onclick=()=>{if(!a.title.trim()){ed.querySelector('#articleTitle').focus();ed.querySelector('#saveMsg').textContent='タイトルを入力してください。';return}if(arts.some(record=>record.id!==a.id&&(record.slug||autoSlug(record))===(a.slug||autoSlug(a)))){ed.querySelector('#slugInput').focus();ed.querySelector('#saveMsg').textContent='同じパーマリンクの記事があります。変更してください。';return}if(confirm('この記事を仮サイトに公開しますか？'))_doSave('published')};if(!canPublish()){_bp.disabled=true;_bp.style.opacity=.5}}
  // role enforcement (prototype)
  const stSel=ed.querySelector('[data-k="status"]');
  if(!canPublish()&&stSel){[...stSel.options].forEach(o=>{if(o.value==='published')o.disabled=true});if(a.status==='published'){stSel.disabled=true}}
  if(!canPreviewUrl()){const ib=ed.querySelector('#issueBtn');if(ib){ib.disabled=true;ib.textContent='確認用URLは編集者以上が発行できます（ライターは依頼してください）';ib.style.opacity=.6}['#copyBtn','#reissueBtn','#revokeBtn'].forEach(s=>{const b=ed.querySelector(s);if(b)b.disabled=true})}
- if(role==='photographer'||(role==='writer'&&a.status==='published')){if(_bd)_bd.disabled=true;if(_br)_br.disabled=true}
+ if(role==='photographer'||(role==='writer'&&a.status==='published')){if(_bd)_bd.disabled=true}
  if(!canDelete()){const db=ed.querySelector('#delBtn');if(db){db.disabled=true;db.style.opacity=.5}}
  if(role==='writer'&&a.status==='published'){ed.querySelectorAll('input,textarea,select').forEach(i=>i.disabled=true);const bd=ed.querySelector('#body');if(bd)bd.contentEditable='false'}
  if(role==='photographer'){ed.querySelectorAll('input,textarea,select').forEach(i=>{if(i.dataset.k!=='thumb'&&!i.dataset.bk)i.disabled=true});const bd=ed.querySelector('#body');if(bd)bd.contentEditable='false'}
@@ -815,7 +845,7 @@ function startLogin(){
       relayPost('/login/oauth/access_token',{client_id:loginCfg.clientId,device_code:d.device_code,grant_type:'urn:ietf:params:oauth:grant-type:device_code'}).then(function(t){
         if(t&&t.access_token){
           applyToken(t.access_token); if(t.refresh_token){auth.refresh=t.refresh_token;saveAuth()}
-          fetch('https://api.github.com/user',{headers:{'Authorization':'Bearer '+t.access_token,'Accept':'application/vnd.github+json'}}).then(function(r){return r.json()}).then(function(u){auth.user=(u&&u.login)||'';saveAuth();renderLoginBar();reportSend('GitHubにログインしました。もう一度「確認に出す」または「仮サイトに公開」を押してください。')}).catch(function(){renderLoginBar();reportSend('ログイン情報を更新しました。もう一度送信してください。')});
+          fetch('https://api.github.com/user',{headers:{'Authorization':'Bearer '+t.access_token,'Accept':'application/vnd.github+json'}}).then(function(r){return r.json()}).then(function(u){auth.user=(u&&u.login)||'';saveAuth();renderLoginBar();reportSend('GitHubにログインしました。もう一度、先ほどの公開操作を行ってください。')}).catch(function(){renderLoginBar();reportSend('ログイン情報を更新しました。もう一度送信してください。')});
         } else if(t&&t.error==='slow_down'){interval+=5;setTimeout(poll,interval*1000)}
         else if(t&&t.error==='authorization_pending'){setTimeout(poll,interval*1000)}
         else if(t&&t.error){renderLoginBar();loginMsg('ログインできませんでした：'+t.error)}
