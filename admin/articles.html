@@ -269,7 +269,8 @@ body:has(#editor:not([hidden]))>.article-nav{max-width:1200px}
 .book-search{margin-top:18px;padding-top:14px;border-top:1px solid #e3e7e2}
 .book-links a{font-size:14px;color:#185238;padding:7px 9px;text-underline-offset:4px}
 @media(max-width:680px){.article-list-row>.article-select{align-self:flex-start;margin:18px 8px 0 6px}.article-list-details{padding-left:34px}.article-list-controls{max-width:none}}
-</style></head><body data-admin-page="articles">
+</style><script src="./article-format.js"></script>
+</head><body data-admin-page="articles">
 <div id="site-gate" style="position:fixed;inset:0;z-index:99999;background:#14201a;display:flex;align-items:center;justify-content:center;padding:20px;">
   <div style="background:#fff;border-radius:14px;padding:28px 24px;max-width:340px;width:100%;text-align:center;font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans','Noto Sans JP',sans-serif;">
     <div style="font-size:16px;font-weight:800;margin-bottom:8px;">確認用ページ</div>
@@ -339,8 +340,14 @@ body:has(#editor:not([hidden]))>.article-nav{max-width:1200px}
 const KEY='companyGlacierArticlesV1';const uid=()=>Math.random().toString(36).slice(2,9);
 const roleName={subject:'話し手',interviewer:'聞き手',photographer:'撮影',writer:'文'};
 function sanitizeSlug(s){return String(s||'').toLowerCase().trim().replace(/\s+/g,'-').replace(/[^a-z0-9-_]/g,'').replace(/-+/g,'-').replace(/^-|-$/g,'')}
+function recordPublication(a){
+ if(!a.publishedAt){
+   const scheduled=a.status==='scheduled'&&a.publishAt?new Date(articleScheduledTime(a.publishAt)):null;
+   a.publishedAt=scheduled&&scheduled.getTime()<=Date.now()?scheduled.toISOString():new Date().toISOString();
+ }
+}
 function autoSlug(a){return sanitizeSlug(a.cat+'-'+String(a.date||'').replace(/-/g,'')+'-'+a.id.slice(0,4))}
-const blank=()=>({id:uid(),status:'draft',cat:'info',date:new Date().toISOString().slice(0,10),title:'',slug:'',publishAt:'',credits:[],blocks:[],summary:'',seoTitle:'',description:'',keyPoints:'',thumb:'',body:''});
+const blank=()=>({id:uid(),status:'draft',cat:'info',date:'',title:'',slug:'',publishAt:'',credits:[],blocks:[],summary:'',seoTitle:'',description:'',keyPoints:'',thumb:'',body:''});
 function articleUrl(a){return 'https://ymizuno401-arch.github.io/company-site-prototype/cprime-glacier/?article='+encodeURIComponent(a.slug||autoSlug(a))+'#news'}
 const blockName={image:'画像',video:'動画',youtube:'YouTube',book:'商品・書籍',event:'イベント情報'};
 const palette=['#17211c','#b03060','#1d6fb8','#1e7d4f','#7a3ea8','#c26a00','#0e7c86','#b00020','#4c2a85','#8a6d1f'];
@@ -361,7 +368,7 @@ function blocksHtml(a){return (a.blocks||[]).map(b=>{const card='border:1px soli
  if(b.type==='book'){const u1=safeUrl(b.url),u2=safeUrl(b.url2),u3=safeUrl(b.url3);if(!b.title&&!u1&&!u2&&!u3&&!b.cover)return '';return `<div style="${card}">${b.cover?`<img src="${esc(b.cover)}" alt="${esc(b.title||'商品の画像')}" style="float:right;width:92px;border-radius:6px;margin:0 0 8px 12px" onerror="this.remove()">`:''}<span style="font-size:11px;font-weight:800;color:#4c2a85">商品・書籍</span><h3 style="margin:6px 0">${esc(b.title||'')}</h3><p style="margin:4px 0;color:#555">${esc(b.meta||'')}</p>${b.caption?`<p style="font-size:13px">${esc(b.caption)}</p>`:''}<p style="display:flex;gap:8px;flex-wrap:wrap">${u2?`<a href=\"${esc(u2)}" target="_blank" rel="noopener sponsored" style="background:#bf0000;color:#fff;padding:9px 16px;border-radius:999px;text-decoration:none;font-weight:800">楽天で見る</a>`:''}${u1?`<a href=\"${esc(u1)}" target="_blank" rel="noopener sponsored" style="background:#ff9900;color:#111;padding:9px 16px;border-radius:999px;text-decoration:none;font-weight:800">Amazonで見る</a>`:''}${u3?`<a href=\"${esc(u3)}" target="_blank" rel="noopener sponsored" style="background:#232f3e;color:#fff;padding:9px 16px;border-radius:999px;text-decoration:none;font-weight:800">Kindleで見る</a>`:''}</p></div>`}
  if(b.type==='event'){const eu=safeUrl(b.url);return `<div style="${card}"><span style="font-size:11px;font-weight:800;color:#8a6d1f">イベント</span><h3 style="margin:6px 0">${esc(b.title||'イベント名')}</h3><p style="margin:4px 0">${esc(b.meta||'')}</p>${b.caption?`<p style="font-size:13px;color:#555">${esc(b.caption)}</p>`:''}${eu?`<p><a href=\"${esc(eu)}" target="_blank" rel="noopener" style="background:#0c3b2e;color:#fff;padding:9px 16px;border-radius:999px;text-decoration:none;font-weight:800">詳細・チケット</a></p>`:''}</div>`;}
  return ''}).join('')}
-function jsonLd(a){const persons=r=>(a.credits||[]).filter(c=>c.role===r&&c.name).map(c=>({'@type':'Person',name:c.name}));const o={'@context':'https://schema.org','@type':a.cat==='interview'?'Article':'NewsArticle',headline:a.seoTitle||a.title,description:a.description||a.summary,datePublished:a.date,url:articleUrl(a),author:persons('subject'),contributor:[...persons('interviewer'),...persons('photographer'),...persons('writer')]};if(a.thumb)o.image=[a.thumb];return o}
+function jsonLd(a){const persons=r=>(a.credits||[]).filter(c=>c.role===r&&c.name).map(c=>({'@type':'Person',name:c.name}));const o={'@context':'https://schema.org','@type':a.cat==='interview'?'Article':'NewsArticle',headline:a.seoTitle||a.title,description:a.description||articleLead(a.body),datePublished:articleDisplayDate(a),url:articleUrl(a),author:persons('subject'),contributor:[...persons('interviewer'),...persons('photographer'),...persons('writer')]};if(a.thumb)o.image=[a.thumb];return o}
 const defaults=()=>[
  {id:uid(),status:'published',cat:'interview',date:'2026-11-10',slug:'interview-20261110-member-a',title:'メンバー A インタビュー「声で演じる、という仕事」',credits:[{role:'subject',name:'メンバー A',color:'#b03060'},{role:'subject',name:'メンバー B',color:'#1d6fb8'},{role:'interviewer',name:'聞き手 A',color:'#1e7d4f'},{role:'photographer',name:'撮影 A'}],summary:'デビューのきっかけから、役づくりで大切にしていることまで。',seoTitle:'',description:'',keyPoints:'メンバー Aは声優としてアニメ・ゲームに出演しています。\n役づくりで大切にしているのは、場面の空気を変える一言です。',blocks:[{type:'book',title:'（例）書籍タイトル',meta:'著者名／出版社',url:'',url2:'',caption:'書籍を出している人は、Amazonと楽天のボタンを同じ形で付けます。'},{type:'event',title:'（例）出演イベント名',meta:'2026年12月21日｜会場名',url:'',caption:'イベントがある人は、日時・会場・詳細リンクを同じ形で付けます。'}],thumb:'',body:'<h2>声で演じる、ということ</h2><p>――デビューのきっかけを教えてください。</p><blockquote>最初は小さな役でした。でも、その一言で場面が変わるのが面白くて。</blockquote><p>本文はこの調子で、質問と答えを積み重ねます。</p><h2>座談会の例（名前の色分け）</h2><p><span style="color:#b03060"><b>メンバー A</b></span>：私はこの場面が一番好きで。</p><p><span style="color:#1d6fb8"><b>メンバー B</b></span>：分かります。空気が変わりましたよね。</p>'},
  {id:uid(),status:'published',cat:'info',date:'2026-11-08',slug:'site-renewal-20261108',title:'公式サイトをリニューアルしました',credits:[],summary:'お知らせとメンバー紹介のページを新しくしました。',thumb:'',body:'<p>公式サイトをリニューアルしました。今後ともよろしくお願いいたします。</p>'},
@@ -400,7 +407,7 @@ function get(){return arts.find(a=>a.id===cur)}
 function keyPointsHtml(a){const pts=(a.keyPoints||'').split('\n').map(s=>s.trim()).filter(Boolean);return pts.length?'<section style="border:1px solid #d9d7cd;border-radius:10px;padding:12px 16px;margin:16px 0"><b>要点</b><ul>'+pts.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul></section>':''}
 const articleDateTime=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function orderedArticles(){
- return [...arts].sort((a,b)=>(a.listOrder??-1)-(b.listOrder??-1)||String(b.date||'').localeCompare(String(a.date||'')));
+ return [...arts].sort((a,b)=>(a.listOrder??-1)-(b.listOrder??-1)||articleDisplayDate(b).localeCompare(articleDisplayDate(a)));
 }
 const selectedArticles=new Set();
 const articleStates={draft:'非公開（下書き）',review:'確認待ち',scheduled:'予約',published:'公開中'};
@@ -410,7 +417,7 @@ function visibleArticles(){
 function duplicateArticle(article){
  const copy=JSON.parse(JSON.stringify(article));
  Object.assign(copy,{id:uid(),title:(article.title||'（無題）')+'（コピー）',status:'draft',slug:'',publishAt:''});
- for(const key of ['listOrder','updatedAt','reviewToken','previewToken','previewIssuedAt'])delete copy[key];
+ for(const key of ['listOrder','updatedAt','publishedAt','reviewToken','previewToken','previewIssuedAt'])delete copy[key];
  return copy;
 }
 function listStatus(text){document.getElementById('listActionStatus').textContent=text}
@@ -443,6 +450,7 @@ function performListAction(type,items){
   if(invalid){listStatus('タイトルまたはパーマリンクを確認してください。 '+(invalid.title||'（無題）'));return}
   if(!confirm(edited.length+'件の記事を仮サイトに公開しますか？'))return;
   for(const a of edited){
+   recordPublication(a);
    if(!a.slug)a.slug=autoSlug(a);
    delete a.reviewToken;delete a.previewToken;delete a.previewIssuedAt;
   }
@@ -534,7 +542,7 @@ function renderEditor(){
  </section>
  <div class="grid2"><div><label for="articleCategory">種類</label><select id="articleCategory" data-k="cat">
   ${Object.entries(catName).map(([k,v])=>`<option value="${k}" ${a.cat===k?'selected':''}>${v}</option>`).join('')}</select></div>
- <div><label for="articleDisplayDate">記事に表示する日付</label><input id="articleDisplayDate" type="date" data-k="date" value="${esc(a.date)}"></div></div>
+ <div><label for="articleDisplayDate">記事に表示する日付</label><input id="articleDisplayDate" type="date" data-k="date" value="${esc(a.date)}"><p class="note">指定しない場合は公開日または予約日を表示します。</p></div></div>
  <details class="drawer" id="reviewSchedule"><summary>予約投稿</summary>
  <div><label for="articlePublishAt">予約公開日時</label><input id="articlePublishAt" type="datetime-local" data-k="publishAt" value="${esc(a.publishAt||'')}"></div>
  <div class="schedule-actions"><button id="saveSchedBtn">予約する</button></div></details><details class="drawer" id="credDrawer"><summary>関係者クレジット <span class="cnt">（話し手＝インタビュー対象者／聞き手／撮影／文。何人でも追加できます）</span></summary>
@@ -547,8 +555,7 @@ function renderEditor(){
  <section class="article-front" id="articleCover"><label for="coverUrl">アイキャッチ</label><input id="coverUrl" data-k="thumb" value="${esc(String(a.thumb||'').startsWith('data:')?'（アップロード済み画像）':(a.thumb||''))}" placeholder="ファイル名／URL、または下のボタンでアップロード">
  <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap"><input type="file" id="thumbFile" accept="image/*" style="display:none"><button class="small primary" id="thumbUp">画像をアップロード</button><span class="note">横幅960pxに自動で縮小します</span></div>
  ${a.thumb?`<img src="${esc(a.thumb)}" alt="サムネイルのプレビュー" style="max-width:260px;border-radius:8px;margin-top:8px">`:''}
- </section><details class="drawer"><summary>仮サイトの記事カードの紹介文（任意）</summary><label for="cardSummary">記事カードに載せる短い紹介文</label><p class="note">読者が記事を開く前に読む一文です。空欄なら本文の冒頭を表示します。</p><textarea id="cardSummary" data-k="summary" rows="2">${esc(a.summary)}</textarea>
- </details>
+ </section>
  <label id="bodyLabel">本文</label>
  <div class="toolbar">
   <button data-cmd="bold"><b>太字</b></button><button data-cmd="italic"><i>斜体</i></button>
@@ -639,7 +646,7 @@ function renderEditor(){
  slugInp.addEventListener('blur',()=>{a.slug=checkSlug();slugInp.value=a.slug;save()});
  ed.querySelector('#slugAuto').addEventListener('click',()=>{a.slug=autoSlug(a);slugInp.value=a.slug;checkSlug();save();renderPreview()});
  checkSlug();
- function seoUpdate(){const ld=ed.querySelector('#ldPreview');if(ld)ld.textContent=JSON.stringify(jsonLd(a),null,2);const box=ed.querySelector('#seoCheck');if(!box)return;const desc=(a.description||a.summary||'');const pts=(a.keyPoints||'').split('\n').filter(Boolean);const items=[[!!(a.seoTitle||a.title),'タイトルあり'],[desc.length>=40,'説明文 '+(desc.length)+'字（40字以上が目安）'],[!!(a.slug),'パーマリンク（英字）あり'],[!!a.date,'日付あり'],[(a.credits||[]).some(c=>c.name),'話し手などのクレジットあり（GEOで「誰の話か」が伝わる）'],[pts.length>=2,'要点が2点以上（GEOでAIが引用しやすい）'],[!!a.thumb,'サムネイル／OGP画像あり']];box.innerHTML='<b>チェック：</b><br>'+items.map(([ok,t])=>(ok?'✓ ':'△ ')+t).join('<br>')}
+ function seoUpdate(){const ld=ed.querySelector('#ldPreview');if(ld)ld.textContent=JSON.stringify(jsonLd(a),null,2);const box=ed.querySelector('#seoCheck');if(!box)return;const desc=(a.description||articleLead(a.body)||'');const pts=(a.keyPoints||'').split('\n').filter(Boolean);const items=[[!!(a.seoTitle||a.title),'タイトルあり'],[desc.length>=40,'説明文 '+(desc.length)+'字（40字以上が目安）'],[!!(a.slug),'パーマリンク（英字）あり'],[!!a.date,'日付あり'],[(a.credits||[]).some(c=>c.name),'話し手などのクレジットあり（GEOで「誰の話か」が伝わる）'],[pts.length>=2,'要点が2点以上（GEOでAIが引用しやすい）'],[!!a.thumb,'サムネイル／OGP画像あり']];box.innerHTML='<b>チェック：</b><br>'+items.map(([ok,t])=>(ok?'✓ ':'△ ')+t).join('<br>')}
  seoUpdate();ed.querySelectorAll('[data-k]').forEach(inp=>inp.addEventListener('input',seoUpdate));
  const body=ed.querySelector("#body");
  body.scrollTop=bodyScroll;
@@ -714,7 +721,7 @@ function renderEditor(){
      sc.append(chip);
    }
    ed.querySelector('#speakerArea').hidden=a.cat!=='interview'&&!speakers.length;
-   ed.querySelector('#speakerHint').textContent=speakers.length?'本文の文字を選んでから、話者名を押してください。':'上の「関係者クレジット」に名前を追加すると、ここで話者を選べます。';
+   ed.querySelector('#speakerHint').textContent=speakers.length?'本文の文字を選んでから、話者名を押してください。':'下の「関係者クレジット」に名前を追加すると、ここで話者を選べます。';
  }
  renderSpeakers();
 
@@ -731,7 +738,7 @@ function renderEditor(){
    if(!a.title.trim()){notice.textContent='上のタイトル欄にタイトルを入れてから、確認URLを作ってください。';return}
    issue.disabled=true;
    try{
-     const snapshot={title:a.title,date:a.date,summary:a.summary,body:a.body,thumb:a.thumb,credits:creditsText(a),blocks:a.blocks};
+     const snapshot={title:a.title,date:articleDisplayDate(a),body:a.body,thumb:a.thumb,credits:creditsText(a),blocks:a.blocks};
      const raw=new TextEncoder().encode(JSON.stringify(snapshot));
      if(raw.length>100000)throw new Error('この記事は写真などを含めるとURLに収まりません。画面内のプレビューで確認できます。');
      const packed=new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'));
@@ -762,7 +769,7 @@ function _ghAuto(){
  document.dispatchEvent(new Event('barang:save-article'));
 }
 
- function _doSave(st){if(st==='scheduled'&&!a.publishAt){alert('予約日時を入れてください');const pf=ed.querySelector('[data-k="publishAt"]');if(pf){pf.closest('details').open=true;pf.closest("details").parentElement.open=true;pf.scrollIntoView({behavior:'smooth'});pf.focus()}return}a.status=st;if(st==='published'){delete a.reviewToken;if(!a.slug)a.slug=autoSlug(a);if(a.previewToken){delete a.previewToken;delete a.previewIssuedAt;setTimeout(()=>alert('公開にしたので、確認用URLは自動で取り消しました。公開側に置いた確認用ファイルも消してください。'),60)}}const stored=saveArticles();renderList();renderPreview();renderEditor();if(!stored){document.querySelector('#saveMsg').textContent='この端末に保存できませんでした。写真の容量をご確認ください。';return}_afterSave(st==='draft'?'下書き':st==='review'?'確認依頼':st==='scheduled'?'予約':'公開待ち');if(st!=='draft')_ghAuto()}
+ function _doSave(st){if(st==='scheduled'&&!a.publishAt){alert('予約日時を入れてください');const pf=ed.querySelector('[data-k="publishAt"]');if(pf){pf.closest('details').open=true;pf.closest("details").parentElement.open=true;pf.scrollIntoView({behavior:'smooth'});pf.focus()}return}if(st==='published')recordPublication(a);a.status=st;if(st==='published'){delete a.reviewToken;if(!a.slug)a.slug=autoSlug(a);if(a.previewToken){delete a.previewToken;delete a.previewIssuedAt;setTimeout(()=>alert('公開にしたので、確認用URLは自動で取り消しました。公開側に置いた確認用ファイルも消してください。'),60)}}const stored=saveArticles();renderList();renderPreview();renderEditor();if(!stored){document.querySelector('#saveMsg').textContent='この端末に保存できませんでした。写真の容量をご確認ください。';return}_afterSave(st==='draft'?'下書き':st==='review'?'確認依頼':st==='scheduled'?'予約':'公開待ち');if(st!=='draft')_ghAuto()}
  const _bd=ed.querySelector('#saveDraftBtn');if(_bd)_bd.onclick=()=>_doSave('draft');
  const _bs=ed.querySelector('#saveSchedBtn');if(_bs){_bs.onclick=()=>_doSave('scheduled');if(!canPublish()){_bs.disabled=true;_bs.style.opacity=.5}}
  const _bp=ed.querySelector('#savePubBtn');if(_bp){_bp.onclick=()=>{if(!a.title.trim()){ed.querySelector('#articleTitle').focus();ed.querySelector('#saveMsg').textContent='タイトルを入力してください。';return}if(arts.some(record=>record.id!==a.id&&(record.slug||autoSlug(record))===(a.slug||autoSlug(a)))){ed.querySelector('#slugInput').focus();ed.querySelector('#saveMsg').textContent='同じパーマリンクの記事があります。変更してください。';return}if(confirm('この記事を仮サイトに公開しますか？'))_doSave('published')};if(!canPublish()){_bp.disabled=true;_bp.style.opacity=.5}}
@@ -775,10 +782,10 @@ function _ghAuto(){
 }
 function renderPreview(){
  const a=get();const pv=document.getElementById('preview');if(!a){pv.innerHTML='';return}
- pv.innerHTML=`<span class="badge ${a.cat}">${catName[a.cat]}</span> <span class="meta">${esc(a.date)} ${a.status==='draft'?'・下書き':a.status==='scheduled'?('・予約 '+(a.publishAt?esc(a.publishAt.replace('T',' ')):'')):''}</span>
+ pv.innerHTML=`<span class="badge ${a.cat}">${catName[a.cat]}</span> <span class="meta">${esc(articleDisplayDate(a))} ${a.status==='draft'?'・下書き':a.status==='scheduled'?('・予約 '+(a.publishAt?esc(a.publishAt.replace('T',' ')):'')):''}</span>
  <h1>${esc(a.title||'（無題）')}</h1>${creditsText(a)?`<p class="meta">${esc(creditsText(a))}</p>`:''}
  ${a.thumb?`<img src="${esc(a.thumb)}" alt="サムネイル" style="width:100%;border-radius:10px">`:`<div class="frame">サムネイル<br>推奨 960 × 540</div>`}
- <p>${esc(a.summary)}</p>${(a.keyPoints||'').split('\n').filter(Boolean).length?`<div style="border:1px solid #d9d7cd;border-radius:10px;padding:10px 14px"><b>要点</b><ul>${(a.keyPoints||'').split('\n').filter(Boolean).map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>`:''}<hr><div class="content">${a.body||''}</div><div>${blocksHtml(a)}</div><div>${relatedHtml(a)}</div>`;
+ ${(a.keyPoints||'').split('\n').filter(Boolean).length?`<div style="border:1px solid #d9d7cd;border-radius:10px;padding:10px 14px"><b>要点</b><ul>${(a.keyPoints||'').split('\n').filter(Boolean).map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>`:''}<hr><div class="content">${a.body||''}</div><div>${blocksHtml(a)}</div><div>${relatedHtml(a)}</div>`;
 }
 document.getElementById('newBtn').onclick=()=>{if(role==='photographer'){alert('今の権限は「撮影」なので、新規記事は作れません。上の権限を管理者／編集者／ライターに切り替えてください。');return}const a=blank();arts.unshift(a);cur=a.id;save();renderEditor();goEditor(true)};
 document.getElementById('newEventBtn').onclick=()=>{document.querySelector('.article-tools').open=false;if(role==='photographer'){alert('今の権限は「撮影」なので、新規記事は作れません。');return}const a=blank();a.cat='event';a.title='イベント名';a.body='<p>イベントのご案内です。詳細は下記のイベント情報をご覧ください。</p>';a.blocks=[{type:'event',title:'イベント名',meta:'2026年○月○日（○）00:00〜｜会場名',url:'',url2:'',caption:'出演：／料金：'}];arts.unshift(a);cur=a.id;save();renderEditor();goEditor(true);alert('イベントお知らせの雛形を作りました。タイトル・日時・会場・出演者を入れてください。大きなイベントでLPが要るときは、その都度別に作ります。')};
