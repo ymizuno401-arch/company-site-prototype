@@ -13,9 +13,14 @@
    return {title:edition.title,publisher:(edition.publishers||edition.publisher||[]).join('、'),year:edition.publish_date||(edition.publish_year||[])[0],isbn,key:edition.key};
  }
  function attachBookPicker(host,block,onSelect){
-   host.innerHTML='<strong>書籍を探して追加</strong><div class="book-query"><label>書名またはISBN <input type="search" autocomplete="off"></label><button type="button">検索</button></div><p class="note" role="status"></p><div class="book-candidates"></div>';
+   host.innerHTML='<strong>書籍を探して追加</strong><div class="book-query"><label>書名またはISBN <input type="search" autocomplete="off"></label><button type="button" data-search>検索</button></div><button type="button" class="small" data-manual>書名から購入先リンクを作る</button><p class="note" role="status"></p><div class="book-candidates"></div>';
    const input=host.querySelector('input'),message=host.querySelector('[role="status"]'),result=host.querySelector('.book-candidates');
-   const submit=host.querySelector('button');
+   const submit=host.querySelector('[data-search]');
+   host.querySelector('[data-manual]').onclick=()=>{
+     const title=input.value.trim();
+     if(!title){message.textContent='書名を入れてください。';return}
+     onSelect({title,manual:true});message.textContent='書名と、購入サイトでその書名を探すリンクを入れました。';
+   };
    input.value=block.title||'';
    let active;
    function choose(record,author,parent){
@@ -23,8 +28,7 @@
      const info=document.createElement('div');info.className='note';info.textContent=[author,record.publisher,record.year,'ISBN '+record.isbn].filter(Boolean).join(' · ');
      const button=document.createElement('button');button.type='button';button.textContent='この版を追加';
      button.onclick=()=>{
-       const selected={...record,author};
-       onSelect(selected);
+         onSelect({...record,author});
        message.textContent='追加しました。購入先のリンクを確認できます。';
      };
      parent.append(title,info,button);
@@ -39,16 +43,22 @@
        const isbn=query.replace(/[-\s]/g,'');
        const byIsbn=/^(?:97[89]\d{10}|\d{9}[\dX])$/i.test(isbn);
        const params=new URLSearchParams({q:byIsbn?'isbn:'+isbn:query+' language:jpn',limit:'8',fields:'key,title,author_name,editions,editions.key,editions.title,editions.isbn,editions.publisher,editions.publish_year'});
-       const data=await json('/search.json?'+params,request.signal);
+       let data=await json('/search.json?'+params,request.signal);
+       const hasEdition=data=>data.docs?.some(entry=>entry.editions?.docs?.some(item=>normalize(item,byIsbn?isbn:null)));
+       if(!byIsbn&&!hasEdition(data)){
+         params.set('q',query);data=await json('/search.json?'+params,request.signal);
+       }
        if(active!==request||!host.isConnected)return;
+       const choices=[];let alternateCount=0;
        for(const entry of data.docs||[]){
          const picks=(entry.editions?.docs||[]).map(edition=>normalize(edition,byIsbn?isbn:null)).filter(Boolean);
          const author=entry.author_name?.[0]||'';
          const key=/^\/works\/OL\d+W$/.test(entry.key)?entry.key:'';
          if(!key&&!picks.length)continue;
          const card=document.createElement('section');card.className='book-candidate';
-         for(const item of picks)choose(item,author,card);
+         for(const item of picks){choose(item,author,card);choices.push({...item,author})}
          if(key&&(entry.editions?.numFound>picks.length||!picks.length)){
+           alternateCount++;
            const editions=document.createElement('button');editions.type='button';editions.textContent=picks.length?'ほかの版を見る':entry.title+' の版を見る';
            editions.onclick=async()=>{
              editions.disabled=true;
@@ -68,7 +78,9 @@
          }
          result.append(card);
        }
-       message.textContent=result.childElementCount?'版を確認して追加してください。':'書籍が見つかりませんでした。書名を変えるか、ISBNで検索してください。';
+       const unique=choices.length===1&&((byIsbn&&choices[0].isbn.toUpperCase()===isbn.toUpperCase())||(!alternateCount&&choices[0].title.normalize('NFKC').trim()===query.normalize('NFKC').trim()));
+       if(unique){onSelect(choices[0]);message.textContent='一致する版の書誌情報と購入先リンクを入力しました。'}
+       else message.textContent=result.childElementCount?'版を選ぶと項目がまとめて入ります。':'見つからない場合は、書名から購入先リンクを作れます。';
      }catch(e){if(active===request)message.textContent='検索に接続できませんでした。少し待って再検索するか、下の欄に入力できます。'}
      finally{clearTimeout(timeout);if(active===request)submit.disabled=false}
    }
