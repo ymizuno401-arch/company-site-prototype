@@ -430,6 +430,7 @@ html.js-reveal .reveal.in{opacity:1;transform:translateY(0);transition-property:
   font-size:.875rem;
 }
 </style>
+<script src="../admin/article-format.js"></script>
 </head>
 <body>
 <div id="site-gate" style="position:fixed;inset:0;z-index:99999;background:#14201a;display:flex;align-items:center;justify-content:center;padding:20px;">
@@ -851,14 +852,7 @@ function imageSource(value) {
 }
 function published(record) {
   return record && (record.status === 'published' ||
-    (record.status === 'scheduled' && Date.parse(record.publishAt) <= Date.now()));
-}
-function asText(html) {
-  var template = document.createElement('template');
-  template.innerHTML = String(html || '');
-  template.content.querySelectorAll('script,style').forEach(function(node){ node.remove(); });
-  template.content.querySelectorAll('p,div,li,br,h2,h3').forEach(function(node){ node.append('\n'); });
-  return template.content.textContent.trim();
+    (record.status === 'scheduled' && articleScheduledTime(record.publishAt) <= Date.now()));
 }
 function articleBody(container,article){
  container.textContent='';
@@ -923,10 +917,10 @@ loadTrialData('articles', function(records) {
   NEWS = records.filter(published).map(function(record) {
     var cat = Object.hasOwn(labels, record.cat) ? record.cat : 'info';
     var date=String(record.date || '');
-    var fallback=(cat+'-'+date.replaceAll('-','')+'-'+String(record.id||'').slice(0,4)).replace(/[^a-z0-9_-]/gi,'').toLowerCase();
+    var fallback=(cat+'-'+date.replaceAll('-','')+'-'+String(record.id||'').slice(0,4)).replace(/[^a-z0-9_-]/gi,'').replace(/-+/g,'-').replace(/^-|-$/g,'').toLowerCase();
     return {cat:cat,tag:labels[cat],title:record.title,slug:record.slug||fallback,listOrder:record.listOrder,
-      date:String(record.date || '').replaceAll('-', '.'),
-      body:record.summary || asText(record.body).slice(0,120),
+      date:articleDisplayDate(record).replaceAll('-', '.'),
+      body:articleLead(record.body),
       detail:record.body,thumb:imageSource(record.thumb)};
   }).sort(function(a,b){return (a.listOrder??-1)-(b.listOrder??-1)||b.date.localeCompare(a.date);});
   render();
@@ -939,7 +933,7 @@ loadTrialData('articles', function(records) {
     if(record){
       const roles={subject:'話し手',interviewer:'聞き手',photographer:'撮影',writer:'文'};
       const credits=(Array.isArray(record.credits)?record.credits:[]).filter(person=>person&&person.name).map(person=>(roles[person.role]||'')+' '+person.name).join(' ／ ');
-      article={title:record.title,date:record.date,detail:record.body,body:record.summary,review:true,credits,blocks:record.blocks};
+      article={title:record.title,date:articleDisplayDate(record),detail:record.body,body:articleLead(record.body),review:true,credits,blocks:record.blocks};
     }else article={title:'確認用の記事を開けません',date:'',body:'反映まで少し時間がかかる場合があります。URLの発行元にご確認ください。',review:true};
   }
   if(article){
