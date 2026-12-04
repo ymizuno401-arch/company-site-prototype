@@ -881,10 +881,10 @@ function showNews(article){
   dialog.querySelector('h2').textContent = article.title;
   dialog.querySelector('time').textContent = article.date;
   articleBody(dialog.querySelector('.news-detail-body'),article);
-  if(article.review && Array.isArray(article.blocks)){
+  if(Array.isArray(article.blocks)){
     const content=dialog.querySelector('.news-detail-body');
     for(const block of article.blocks){
-      if(!block||!['image','video','youtube','book','event'].includes(block.type))continue;
+      if(!block||!['image','video','youtube','book','event'].includes(block.type)||(!article.review&&block.type!=='book'))continue;
       const section=document.createElement('section');section.style.marginBlock='20px';
       const title=document.createElement('h3');title.textContent=block.title||({image:'画像',video:'動画',youtube:'YouTube',book:'書籍',event:'イベント'}[block.type]);
       section.append(title);
@@ -894,9 +894,9 @@ function showNews(article){
         if(value){const text=document.createElement('p');text.textContent=value;section.append(text);}
       }
       if(block.type!=='image'){
-        for(const raw of [block.url,block.url2,block.url3]){
+        for(const [raw,shop] of [[block.url,'Amazon.co.jp'],[block.url2,'楽天ブックス'],[block.url3,'Kindle']]){
           if(typeof raw!=='string'||!/^https?:\/\//i.test(raw))continue;
-          const link=document.createElement('a');link.href=raw;link.textContent='参照リンク';link.target='_blank';link.rel='noopener';section.append(link,' ');
+          const link=document.createElement('a');link.href=raw;link.textContent=block.type==='book'?shop+'で見る':'参照リンク';link.target='_blank';link.rel='noopener';section.append(link,' ');
         }
       }
       if(section.childNodes.length>1)content.append(section);
@@ -921,7 +921,7 @@ loadTrialData('articles', function(records) {
     return {cat:cat,tag:labels[cat],title:record.title,slug:record.slug||fallback,listOrder:record.listOrder,
       date:articleDisplayDate(record).replaceAll('-', '.'),
       body:articleLead(record.body),
-      detail:record.body,thumb:imageSource(record.thumb)};
+      blocks:record.blocks,detail:record.body,thumb:imageSource(record.thumb)};
   }).sort(function(a,b){return (a.listOrder??-1)-(b.listOrder??-1)||b.date.localeCompare(a.date);});
   render();
   const query=new URLSearchParams(location.search);

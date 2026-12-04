@@ -270,7 +270,8 @@ body:has(#editor:not([hidden]))>.article-nav{max-width:1200px}
 .book-links a{font-size:14px;color:#185238;padding:7px 9px;text-underline-offset:4px}
 @media(max-width:680px){.article-list-row>.article-select{align-self:flex-start;margin:18px 8px 0 6px}.article-list-details{padding-left:34px}.article-list-controls{max-width:none}}
 </style><script src="./article-format.js"></script>
-</head><body data-admin-page="articles">
+<script src="./book-picker.js"></script>
+<style id="bookPickerStyle">.book-query{display:flex;gap:10px;align-items:end;max-width:600px}.book-query label{flex:1}.book-query input{margin-top:5px}.book-candidates{display:grid;gap:10px}.book-candidate{padding:12px;border:1px solid #dce3dc;border-radius:8px}.book-candidate button{margin:6px 6px 0 0}.book-search+label{margin-top:20px}</style></head><body data-admin-page="articles">
 <div id="site-gate" style="position:fixed;inset:0;z-index:99999;background:#14201a;display:flex;align-items:center;justify-content:center;padding:20px;">
   <div style="background:#fff;border-radius:14px;padding:28px 24px;max-width:340px;width:100%;text-align:center;font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans','Noto Sans JP',sans-serif;">
     <div style="font-size:16px;font-weight:800;margin-bottom:8px;">確認用ページ</div>
@@ -356,7 +357,7 @@ function readRawFile(file){return new Promise((res,rej)=>{const r=new FileReader
 function storageWarn(){try{const v=safeGet(KEY);return v&&v.length>4200000}catch(e){return false}}
 function ytId(u){const m=String(u||'').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);return m?m[1]:''}
 function isbn10of(i13){if(!/^978\d{9}[\dX]$/.test(i13||''))return '';const core=i13.slice(3,12);let s=0;for(let i=0;i<9;i++)s+=Number(core[i])*(10-i);const c=(11-(s%11))%11;return core+(c===10?'X':String(c))}
-function amazonUrl(b){const i13=(b.isbn||'').replace(/[^0-9X]/gi,'');const i10=isbn10of(i13);if(i10)return 'https://www.amazon.co.jp/dp/'+i10;if(i13)return 'https://www.amazon.co.jp/s?k='+i13;return 'https://www.amazon.co.jp/s?k='+encodeURIComponent(b.title||'')}
+function amazonUrl(b){const i13=(b.isbn||'').replace(/[^0-9X]/gi,'');const i10=/^\d{9}[\dX]$/i.test(i13)?i13:isbn10of(i13);if(i10)return 'https://www.amazon.co.jp/dp/'+i10;if(i13)return 'https://www.amazon.co.jp/s?k='+i13;return 'https://www.amazon.co.jp/s?k='+encodeURIComponent(b.title||'')}
 function rakutenUrl(b){const i13=(b.isbn||'').replace(/[^0-9X]/gi,'');if(i13)return 'https://books.rakuten.co.jp/search/?isbnJan='+i13;return 'https://books.rakuten.co.jp/search/?sitem='+encodeURIComponent(b.title||'')}
 function relatedScore(a,o){let s=0;if(a.cat===o.cat)s+=2;const words=x=>new Set((String(x.title||'')+' '+String(x.summary||'')+' '+String(x.keyPoints||'')).replace(/[\s、。・「」『』（）()]/g,' ').split(' ').filter(w=>w.length>=2));const wa=words(a);words(o).forEach(w=>{if(wa.has(w))s++});(a.credits||[]).forEach(c=>{if((o.credits||[]).some(d=>d.name&&d.name===c.name))s+=3});return s}
 function autoRelated(a){return arts.filter(o=>o.id!==a.id).map(o=>({o,s:relatedScore(a,o)})).filter(x=>x.s>0).sort((x,y)=>y.s-x.s).slice(0,3).map(x=>x.o.id)}
@@ -604,7 +605,7 @@ function renderEditor(){
  const rerenderAt=id=>{const y=window.scrollY;renderEditor();document.querySelector(id)?.focus({preventScroll:true});window.scrollTo(0,y)};
  (a.credits||[]).forEach((c,ci)=>{const color=c.color||palette[(ci+1)%palette.length];const row=document.createElement('div');row.className='credit-row';row.innerHTML=`<select data-cr="role">${Object.entries(roleName).map(([k,v])=>`<option value="${k}" ${c.role===k?'selected':''}>${v}</option>`).join('')}</select><input data-cr="name" value="${esc(c.name)}" placeholder="名前"><input type="color" data-cr="color" value="${esc(color)}" title="この人の色（話者の色）" style="width:40px;height:34px;padding:1px"><div class="credit-actions"><button type="button" class="small" data-cr="up" aria-label="上に移動" ${ci===0?"disabled":""}>↑</button><button type="button" class="small" data-cr="down" aria-label="下に移動" ${ci===a.credits.length-1?"disabled":""}>↓</button><button type="button" class="small danger" data-cr="del">削除</button></div>`;row.querySelector('[data-cr="role"]').addEventListener('input',e=>{c.role=e.target.value;save();renderSpeakers()});row.querySelector('[data-cr="name"]').addEventListener('input',e=>{c.name=e.target.value;save();renderSpeakers()});row.querySelector('[data-cr="color"]').addEventListener('input',e=>{c.color=e.target.value;save();renderSpeakers()});row.querySelector('[data-cr="del"]').addEventListener('click',()=>{a.credits.splice(ci,1);save();rerenderAt('#credDrawer summary')});for(const [direction,step] of [['up',-1],['down',1]])row.querySelector('[data-cr="'+direction+'"]').onclick=()=>{const target=ci+step;if(target<0||target>=a.credits.length)return;[a.credits[ci],a.credits[target]]=[a.credits[target],a.credits[ci]];save();rerenderAt('#credits .credit-row:nth-child('+(target+1)+') [data-cr="name"]')};credBox.appendChild(row)});
  ed.querySelectorAll('[data-addcredit]').forEach(b=>b.addEventListener('click',()=>{a.credits=a.credits||[];a.credits.push({role:b.dataset.addcredit,name:''});save();rerenderAt('#credits .credit-row:last-child [data-cr="name"]')}));
- const blockBox=ed.querySelector('#blocks');const openBlocks=articleBlockOpen;const blockFields={image:[['title','名前／見出し'],['url','画像URL・ファイル名'],['meta','alt（画像の説明・SEO用）'],['caption','キャプション']],video:[['title','見出し'],['url','動画URL（MP4／WebM）'],['url2','ポスター画像URL（任意）'],['caption','キャプション']],youtube:[['title','動画タイトル'],['url','YouTubeのURL']],book:[['title','商品名・書籍名'],['meta','著者／メーカー・ブランド／出版社'],['url2','楽天のURL'],['url','AmazonのURL'],['url3','KindleのURL'],['caption','紹介文（任意）']],event:[['title','イベント名'],['meta','日時｜会場'],['url','詳細・チケットのURL'],['caption','補足（任意）']]};
+ const blockBox=ed.querySelector('#blocks');const openBlocks=articleBlockOpen;const blockFields={image:[['title','名前／見出し'],['url','画像URL・ファイル名'],['meta','alt（画像の説明・SEO用）'],['caption','キャプション']],video:[['title','見出し'],['url','動画URL（MP4／WebM）'],['url2','ポスター画像URL（任意）'],['caption','キャプション']],youtube:[['title','動画タイトル'],['url','YouTubeのURL']],book:[['title','商品名・書籍名'],['meta','著者・出版社'],['isbn','ISBN'],['url2','楽天のURL'],['url','AmazonのURL'],['url3','KindleのURL'],['caption','紹介文（任意）']],event:[['title','イベント名'],['meta','日時｜会場'],['url','詳細・チケットのURL'],['caption','補足（任意）']]};
  (a.blocks||[]).forEach((b,bi)=>{const card=document.createElement('details');card.className='extra-card';card.open=openBlocks.get(b)??true;card.ontoggle=()=>openBlocks.set(b,card.open);const summary=document.createElement('summary');summary.textContent=blockName[b.type]||b.type;const row=document.createElement('div');row.innerHTML=`<div style="display:flex;gap:6px;align-items:center"><b style="flex:1;font-size:13px">${blockName[b.type]||b.type}</b><button class="small" data-ba="up">↑</button><button class="small" data-ba="down">↓</button><button class="small danger" data-ba="del">削除</button></div>`+(blockFields[b.type]||[]).map(([k,lab])=>`<label>${lab}</label><input data-bk="${k}" value="${esc(b[k]||'')}">`).join('');row.querySelectorAll('[data-bk]').forEach(inp=>inp.addEventListener('input',e=>{b[e.target.dataset.bk]=e.target.value;save()}));row.querySelectorAll('[data-ba]').forEach(btn=>btn.addEventListener('click',()=>{
   const action=btn.dataset.ba,index=a.blocks.indexOf(b);
   if(index<0)return;
@@ -620,16 +621,34 @@ function renderEditor(){
   save();
 }));
  if(b.type==='book'){
-  const search=document.createElement('div');search.className='book-search';
-  search.innerHTML='<strong>書籍を別タブで探す</strong><p class="note">検索先で該当する本を選び、そのページのURLを上の欄に貼り付けてください。</p><label>書籍名・著者名 <input type="search" placeholder="検索する語句"></label><div class="book-links"></div>';
-  const text=search.querySelector('input');text.value=b.title||'';
-  const engines=[['Amazon','https://www.amazon.co.jp/s?k='],['楽天ブックス','https://books.rakuten.co.jp/search/?sitem='],['Google ブックス','https://www.google.co.jp/search?tbm=bks&q=']];
-  for(const [name,base] of engines){
-   const link=document.createElement('a');link.textContent=name+' ↗';link.target='_blank';link.rel='noopener noreferrer';
-   const update=()=>{link.href=base+encodeURIComponent(text.value.trim())};
-   text.addEventListener('input',update);update();search.querySelector('.book-links').append(link);
+  const search=document.createElement('div');search.className='book-search';row.prepend(search);
+  window.attachBookPicker(search,b,record=>{
+   b.title=record.title;b.meta=[record.author,record.publisher].filter(Boolean).join(' ／ ');b.isbn=record.isbn;
+   b.url=amazonUrl(b);b.url2=rakutenUrl(b);b.url3='';
+   b.cover='';
+   for(const field of row.querySelectorAll('[data-bk]'))field.value=b[field.dataset.bk]||'';
+   purchases();
+   save();
+  });
+  const shops=document.createElement('div');shops.className='book-links';row.append(shops);
+  function purchases(){
+    shops.replaceChildren();
+    for(const [key,label] of [['url','Amazon.co.jp'],['url2','楽天ブックス'],['url3','Kindle']]){
+      const href=safeUrl(b[key]);
+      if(!/^https:\/\//i.test(href))continue;
+      const link=document.createElement('a');link.href=href;link.target='_blank';link.rel='noopener noreferrer';
+      link.textContent=label+'で確認 ↗';shops.append(link);
+    }
   }
-  row.append(search);
+  row.querySelector('[data-bk="isbn"]').addEventListener('change',event=>{
+    const isbn=event.target.value.replace(/[-\s]/g,'');
+    if(!/^(?:97[89]\d{10}|\d{9}[\dX])$/i.test(isbn))return;
+    b.isbn=isbn;b.url=b.url||amazonUrl(b);b.url2=b.url2||rakutenUrl(b);
+    for(const field of row.querySelectorAll('[data-bk="url"],[data-bk="url2"]'))field.value=b[field.dataset.bk];
+    purchases();save();
+  });
+  for(const field of row.querySelectorAll('[data-bk="url"],[data-bk="url2"],[data-bk="url3"]'))field.addEventListener('input',purchases);
+  purchases();
  }
  if(b.type==='image'||b.type==='video'){const up=document.createElement('div');up.style.cssText='margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap';const fi=document.createElement('input');fi.type='file';fi.accept=b.type==='image'?'image/*':'video/mp4,video/webm';fi.style.display='none';const btn=document.createElement('button');btn.className='small primary';btn.type='button';btn.textContent=b.type==='image'?'画像をアップロード':'動画をアップロード';const note=document.createElement('span');note.className='note';note.textContent=b.type==='image'?'横幅1400pxに自動で縮小します':'目安2MBまで（ブラウザ保存の上限）。それ以上はYouTubeか、GitHub直結後の置き場へ';btn.addEventListener('click',()=>fi.click());fi.addEventListener('change',async()=>{const f=fi.files[0];if(!f)return;try{if(b.type==='image'){b.url=await readImageFile(f,1400)}else{if(f.size>2*1024*1024){alert('動画が2MBを超えています。ブラウザ保存の上限のため、大きい動画はYouTubeか、GitHub直結後の置き場を使ってください。');return}b.url=await readRawFile(f)}save();rerenderAt('#blocks > .extra-card:nth-child('+(a.blocks.indexOf(b)+1)+') [data-bk="title"]')}catch(e){alert('読み込めませんでした')}});up.appendChild(fi);up.appendChild(btn);up.appendChild(note);row.appendChild(up);
  if(b.url&&b.type==='image')row.insertAdjacentHTML('beforeend','<img src="'+esc(b.url)+'" alt="" style="max-width:220px;border-radius:8px;margin-top:8px">');
