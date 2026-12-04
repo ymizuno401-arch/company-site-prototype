@@ -1,0 +1,98 @@
+[
+  {
+    "id": "trial-news-1",
+    "slug": "trial-news-1",
+    "status": "published",
+    "cat": "interview",
+    "date": "2026-11-10",
+    "title": "メンバー A インタビュー「声で演じる、という仕事」",
+    "summary": "デビューのきっかけから、役づくりで大切にしていることまでを聞きました。",
+    "body": "<p>デビューのきっかけから、役づくりで大切にしていることまでを聞きました。</p>",
+    "credits": [],
+    "blocks": []
+  },
+  {
+    "id": "trial-news-2",
+    "slug": "trial-news-2",
+    "status": "published",
+    "cat": "info",
+    "date": "2026-11-08",
+    "title": "公式サイトをリニューアルしました",
+    "summary": "お知らせとメンバー紹介のページを新しくしました。",
+    "body": "<p>お知らせとメンバー紹介のページを新しくしました。</p>",
+    "credits": [],
+    "blocks": []
+  },
+  {
+    "id": "trial-news-3",
+    "slug": "trial-news-3",
+    "status": "published",
+    "cat": "event",
+    "date": "2026-11-05",
+    "title": "冬のファンミーティング開催のお知らせ",
+    "summary": "所属メンバー出演のファンミーティングを開催します。詳細は特設ページへ。",
+    "body": "<p>所属メンバー出演のファンミーティングを開催します。詳細は特設ページへ。</p>",
+    "credits": [],
+    "blocks": []
+  },
+  {
+    "id": "trial-news-4",
+    "slug": "trial-news-4",
+    "status": "published",
+    "cat": "interview",
+    "date": "2026-10-28",
+    "title": "メンバー B インタビュー「衣装はもうひとつの演技」",
+    "summary": "コスプレの衣装制作にかけるこだわりと、ステージへの思いを語ります。",
+    "body": "<p>コスプレの衣装制作にかけるこだわりと、ステージへの思いを語ります。</p>",
+    "credits": [],
+    "blocks": []
+  },
+  {
+    "id": "trial-news-5",
+    "slug": "trial-news-5",
+    "status": "published",
+    "cat": "media",
+    "date": "2026-10-20",
+    "title": "メンバー C のラジオ出演情報",
+    "summary": "レギュラー番組へのゲスト出演が決まりました。放送日時はこちら。",
+    "body": "<p>レギュラー番組へのゲスト出演が決まりました。放送日時はこちら。</p>",
+    "credits": [],
+    "blocks": []
+  },
+  {
+    "id": "trial-news-6",
+    "slug": "trial-news-6",
+    "status": "published",
+    "cat": "event",
+    "date": "2026-10-12",
+    "title": "ハロウィン撮影会の参加メンバー発表",
+    "summary": "今年の撮影会に参加するメンバーと衣装テーマを公開しました。",
+    "body": "<p>今年の撮影会に参加するメンバーと衣装テーマを公開しました。</p>",
+    "credits": [],
+    "blocks": []
+  },
+  {
+    "id": "trial-news-7",
+    "slug": "trial-news-7",
+    "status": "published",
+    "cat": "interview",
+    "date": "2026-10-03",
+    "title": "制作スタッフ対談「現場を支える、ということ」",
+    "summary": "プロデューサーとディレクターが、制作の裏側を語り合いました。",
+    "body": "<p>プロデューサーとディレクターが、制作の裏側を語り合いました。</p>",
+    "credits": [],
+    "blocks": []
+  },
+  {
+    "id": "trial-news-8",
+    "slug": "trial-news-8",
+    "status": "published",
+    "cat": "info",
+    "date": "2026-09-25",
+    "title": "提携・出演依頼の受付窓口について",
+    "summary": "企業様向けのご相談窓口を、お問い合わせフォームに一本化しました。",
+    "body": "<p>企業様向けのご相談窓口を、お問い合わせフォームに一本化しました。</p>",
+    "credits": [],
+    "blocks": []
+  }
+]
