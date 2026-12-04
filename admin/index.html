@@ -83,7 +83,7 @@ details.cfg summary{cursor:pointer;font-weight:700;font-size:13.5px;color:var(--
     <a href="./articles.html">記事を書く</a>
     <a href="./members.html">メンバー</a>
     <a href="./site.html">ページ編集</a>
-    <a href="../cprime2/" target="_blank" rel="noopener">サイトを見る ↗</a>
+    <a href="../cprime-glacier/" target="_blank" rel="noopener">仮サイトを見る ↗</a>
   </nav>
   <div class="foot">ログインはこのページだけです</div>
 </aside>
@@ -115,9 +115,9 @@ details.cfg summary{cursor:pointer;font-weight:700;font-size:13.5px;color:var(--
       <a class="go" href="./site.html">ページを編集</a>
     </div>
     <div class="card">
-      <h2>公開中のサイト</h2>
-      <div class="note">本命デザイン（C''）</div>
-      <a class="go" href="../cprime2/" target="_blank" rel="noopener">サイトを見る ↗</a>
+      <h2>仮サイト</h2>
+      <div class="note">かなこさんの写真入り</div>
+      <a class="go" href="../cprime-glacier/" target="_blank" rel="noopener">仮サイトを見る ↗</a>
     </div>
   </div>
 
@@ -126,7 +126,7 @@ details.cfg summary{cursor:pointer;font-weight:700;font-size:13.5px;color:var(--
     <div class="card" style="margin-top:10px">
       <p class="kv">ログイン用アプリ番号：Ov23li2lCVzZdv91JRks</p>
       <p class="kv">ログイン中継：https://red-night-0d3e.y-mizuno401.workers.dev</p>
-      <p class="kv">保存先：ymizuno401-arch/company-site-prototype（data/ フォルダ）</p>
+      <p class="kv">保存先：ymizuno401-arch/company-site-prototype（data/glacier/ フォルダ）</p>
       <p class="kv">ログインできないときは、このページを再読み込みしてもう一度お試しください。</p>
     </div>
   </details>
@@ -179,22 +179,21 @@ function startLogin(){
     })();
   }).catch(function(){msg('中継に接続できませんでした')});
 }
-var FILES=[['data/articles.json','companySiteArticlesV1','articles',function(d){return Array.isArray(d)}],['data/members.json','companySiteMembersV1','members',function(d){return Array.isArray(d)}],['data/site.json','companySiteEditorV1','site',function(d){return d&&Array.isArray(d.sections)}]];
+var FILES=[['data/glacier/articles.json','companyGlacierArticlesV1','glacier-articles',function(d){return Array.isArray(d)}],['data/glacier/members.json','companyGlacierMembersV1','glacier-members',function(d){return Array.isArray(d)}],['data/glacier/site.json','companyGlacierEditorV1','glacier-site',function(d){return d&&Array.isArray(d.sections)}]];
 function sync(manual){
-  if(!auth.token){counts();return}
   var done=0;
   FILES.forEach(function(f){
-    var url='https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+f[0]+'?ref=main&t='+Date.now();
-    fetch(url,{headers:{'Authorization':'Bearer '+auth.token,'Accept':'application/vnd.github+json'},cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
-      if(j&&j.content){var text=b64dec(j.content);try{var d=JSON.parse(text);if(f[3](d)){lsSet(f[1],text);lsSet('ghSyncHash_'+f[2],hashStr(text))}}catch(e){}}
+    var url='../'+f[0];
+    fetch(url,{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
+      if(j){var local=lsGet(f[1]); if(local&&hashStr(local)!==lsGet('ghSyncHash_'+f[2]))return; var text=JSON.stringify(j);try{var d=JSON.parse(text);if(f[3](d)){lsSet(f[1],text);lsSet('ghSyncHash_'+f[2],hashStr(text));lsSet('ghBase_'+f[2],hashStr(text))}}catch(e){}}
     }).catch(function(){}).then(function(){done++;if(done===FILES.length){counts();if(manual)msg('同期しました')}});
   });
 }
 function counts(){
   var a=[],m=[],s=null;
-  try{a=JSON.parse(lsGet('companySiteArticlesV1'))||[]}catch(e){}
-  try{m=JSON.parse(lsGet('companySiteMembersV1'))||[]}catch(e){}
-  try{s=JSON.parse(lsGet('companySiteEditorV1'))}catch(e){}
+  try{a=JSON.parse(lsGet('companyGlacierArticlesV1'))||[]}catch(e){}
+  try{m=JSON.parse(lsGet('companyGlacierMembersV1'))||[]}catch(e){}
+  try{s=JSON.parse(lsGet('companyGlacierEditorV1'))}catch(e){}
   var pub=function(x){return x.status==='published'||x.status==='pub'||x.published===true};
   var ap=a.filter(pub).length, mp=m.filter(pub).length;
   $('artCount').textContent=a.length+' 件';
@@ -203,7 +202,7 @@ function counts(){
   $('memNote').innerHTML='<span class="chip pub">公開中 '+mp+'</span><span class="chip draft">下書きなど '+(m.length-mp)+'</span>';
   $('siteCount').textContent=(s&&s.sections?s.sections.length:0)+' セクション';
 }
-render(); counts(); if(auth.token) sync(false);
+render(); counts(); sync(false);
 })();
 </script>
 </body>

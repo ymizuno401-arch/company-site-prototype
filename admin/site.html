@@ -175,14 +175,14 @@ body>header{background:var(--bg)!important}
 <button id="exportJson">JSON書き出し</button>
 <button id="importBtn">JSON読み込み</button><input id="importFile" type="file" accept=".json" hidden>
 <button id="exportHtml" class="primary">サイトHTML書き出し</button>
-<button id="saveNow" style="background:#0c3b2e;color:#fff;border-color:#0c3b2e;font-weight:800;padding:9px 18px">保存する</button><span id="saveMsg" style="font-size:12px;font-weight:700"></span><a href="https://ymizuno401-arch.github.io/company-site-prototype/cprime2/" target="_blank" rel="noopener" style="font-size:12.5px;color:#fff">サイトで確認 ↗</a><button id="resetBtn">初期状態に戻す</button></header>
+<button id="saveNow" style="background:#0c3b2e;color:#fff;border-color:#0c3b2e;font-weight:800;padding:9px 18px">保存する</button><span id="saveMsg" style="font-size:12px;font-weight:700"></span><a href="https://ymizuno401-arch.github.io/company-site-prototype/cprime-glacier/" target="_blank" rel="noopener" style="font-size:12.5px;color:#fff">サイトで確認 ↗</a><button id="resetBtn">初期状態に戻す</button></header>
 <details id="ghPanel" style="margin:12px 16px;background:#fff;border:1.5px solid #0c3b2e;border-radius:12px;padding:12px 16px">
 <summary style="font-weight:800;cursor:pointer;color:#0c3b2e">管理者設定（普段は開きません）</summary>
 <div style="display:grid;gap:8px;max-width:640px;margin-top:10px;font-size:13px">
-<label>リポジトリの持ち主 <input id="ghOwner" type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px"></label>
-<label>リポジトリ名 <input id="ghRepo" type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px"></label>
-<label>ブランチ <input id="ghBranch" type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px"></label>
-<label>保存先ファイル（このエディタ用） <input id="ghPath" type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px"></label>
+<label>リポジトリの持ち主 <input id="ghOwner" readonly type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px"></label>
+<label>リポジトリ名 <input id="ghRepo" readonly type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px"></label>
+<label>ブランチ <input id="ghBranch" readonly type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px"></label>
+<label>保存先ファイル（このエディタ用） <input id="ghPath" readonly type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px"></label>
 <label>アクセストークン（fine-grained PAT） <input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px"></label>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <button id="ghTest" type="button">接続テスト</button>
@@ -199,6 +199,7 @@ body>header{background:var(--bg)!important}
 <p class="note" style="padding:0">セクションと中身は、追加・削除・並べ替え・表示ON/OFFができます。入力すると自動保存されます。</p>
 <div id="sections"></div>
 <div class="addbar"><span style="font-weight:800;font-size:13px">＋ セクションを追加：</span>
+<p>仮サイトに反映するのは、既存のヒーロー・事業・会社概要・提携先の編集です。セクションの追加・並び順とヒーロー画像は、この画面のプレビューと書き出しに使われます。</p>
 <button class="small" data-addsec="text">自由テキスト</button>
 <button class="small" data-addsec="news">お知らせ</button>
 <button class="small" data-addsec="business">事業</button>
@@ -211,16 +212,9 @@ body>header{background:var(--bg)!important}
 <div class="preview"><div id="preview" class="pv"></div></div>
 </div>
 <script>
-const KEY='companySiteEditorV1';
+const KEY='companyGlacierEditorV1';
 const uid=()=>Math.random().toString(36).slice(2,9);
-const defaults=()=>({sections:[
- {id:uid(),type:'hero',visible:true,title:'VOICE, dressed in CHARACTER.',jp:'声優 × コスプレ',items:[{id:uid(),label:'リード文',text:'声と姿で、キャラクターに命を吹き込むエンターテインメント会社。'},{id:uid(),label:'ポイント',text:'所属メンバーの出演・マネジメント'}]},
- {id:uid(),type:'news',visible:true,title:'NEWS',jp:'お知らせ',items:[{id:uid(),label:'2026.11.10',text:'公式サイトをリニューアルしました'},{id:uid(),label:'2026.11.05',text:'冬のファンミーティング開催のお知らせ'}]},
- {id:uid(),type:'business',visible:true,title:'BUSINESS',jp:'事業一覧',items:[{id:uid(),label:'声優・タレント マネジメント',text:'アニメ・ゲーム・ナレーションなどの出演調整'},{id:uid(),label:'コスプレ・ライブイベント',text:'ステージ出演、撮影会、ファンイベントの企画・運営'}]},
- {id:uid(),type:'members',visible:true,title:'MEMBERS',jp:'メンバー',items:[{id:uid(),label:'VOICE ACTOR',text:'メンバー A｜アニメ・ゲーム出演'},{id:uid(),label:'COSPLAYER',text:'メンバー B｜イベント出演／衣装制作'}]},
- {id:uid(),type:'company',visible:true,title:'COMPANY',jp:'会社概要',items:[{id:uid(),label:'会社名',text:'（正式名称は確定後に掲載）'},{id:uid(),label:'所在地',text:'東京都内（詳細は確定後に掲載）'}]},
- {id:uid(),type:'partners',visible:true,title:'PARTNERS',jp:'提携先',items:[{id:uid(),label:'提携先ロゴ',text:'推奨 640 × 280'}]},
-]});
+const defaults=()=>({"sections":[{"id":"hero","type":"hero","title":"VOICE, dressed in CHARACTER.","jp":"VOICE ACTOR × COSPLAY — ENTERTAINMENT","visible":true,"items":[{"id":"item-1","label":"リード文","text":"声と姿で、キャラクターに命を吹き込むエンターテインメント会社。声優とコスプレを軸に、出演・イベント・コンテンツ制作までを一貫して手がけます。"},{"id":"item-2","label":"ポイント","text":"所属メンバーの出演・マネジメント"},{"id":"item-3","label":"ポイント","text":"コスプレ・ライブイベントの企画運営"},{"id":"item-4","label":"ポイント","text":"映像・SNSコンテンツの制作支援"}]},{"id":"business","type":"business","title":"BUSINESS","jp":"事業一覧","visible":true,"items":[{"id":"item-1","label":"声優・タレント マネジメント","text":"アニメ・ゲーム・ナレーションなどの出演調整と、所属メンバーの活動支援を行います。"},{"id":"item-2","label":"コスプレ・ライブイベント","text":"ステージ出演、撮影会、ファンイベントの企画・運営。衣装制作のサポートも含みます。"},{"id":"item-3","label":"コンテンツ制作","text":"動画・配信・SNS向けコンテンツの企画と制作。キャラクターの魅力を日常的に届けます。"},{"id":"item-4","label":"コラボレーション・グッズ","text":"企業・作品とのタイアップ出演やコラボ企画、オリジナルグッズの企画・販売を行います。"}]},{"id":"company","type":"company","title":"COMPANY","jp":"会社概要","visible":true,"items":[{"id":"item-1","label":"会社名","text":"合同会社Barang"},{"id":"item-2","label":"事業内容","text":"声優・タレントのマネジメント／コスプレ・ライブイベントの企画運営／コンテンツ制作／コラボレーション企画"},{"id":"item-3","label":"所在地","text":"東京都内（詳細は確定後に掲載）"},{"id":"item-4","label":"設立","text":"（確定後に掲載）"},{"id":"item-5","label":"お問い合わせ","text":"下記フォームよりご連絡ください"}]},{"id":"partners","type":"partners","title":"PARTNERS","jp":"提携先","visible":true,"items":[{"id":"item-1","label":"提携先ロゴ","text":""},{"id":"item-2","label":"提携先ロゴ","text":""},{"id":"item-3","label":"提携先ロゴ","text":""},{"id":"item-4","label":"提携先ロゴ","text":""}]}]});
 const memStore={};function safeGet(k){try{return localStorage.getItem(k)}catch(e){return memStore[k]||null}}let saveFailed=false;function safeSet(k,v){try{localStorage.setItem(k,v);saveFailed=false;return true}catch(e){memStore[k]=v;if(!saveFailed){saveFailed=true;setTimeout(()=>alert('保存容量を超えたため、この端末に保存できていません。JSON書き出しでバックアップを取り、不要な画像・動画を減らしてください。'),50)}return false}}
 let data; try{data=JSON.parse(safeGet(KEY))||defaults()}catch(e){data=defaults()}
 const typeName={hero:'ヒーロー',news:'お知らせ',business:'事業',members:'メンバー',company:'会社概要',partners:'提携先',text:'自由テキスト',image:'画像枠',contact:'お問い合わせ'};
@@ -296,7 +290,7 @@ render();
 <script>const _tt=document.getElementById("toTop");if(_tt){window.addEventListener("scroll",()=>{_tt.style.display=window.scrollY>300?"block":"none"},{passive:true});_tt.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}))}</script>
 
 <script>
-window.__GHCFG = {id:'site',key:'companySiteEditorV1',path:'data/site.json',label:'ページ編集',validate:function(d){return !!d&&typeof d==='object'&&Array.isArray(d.sections)},getData:function(){return data}};
+window.__GHCFG = {id:'glacier-site',key:'companyGlacierEditorV1',path:'data/glacier/site.json',label:'ページ編集',validate:function(d){return !!d&&typeof d==='object'&&Array.isArray(d.sections)},getData:function(){return data}};
 (function(){
 var CFG=window.__GHCFG, GHK='companySiteGitHubV1';
 function $(id){return document.getElementById(id)}
@@ -304,14 +298,14 @@ function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
 var settings={}; try{settings=JSON.parse(lsGet(GHK))||{}}catch(e){settings={}}
 function field(id,val){var el=$(id); if(el&&el.value==='') el.value=val||''}
-field('ghOwner', settings.owner||'ymizuno401-arch');
-field('ghRepo', settings.repo||'company-site-prototype');
-field('ghBranch', settings.branch||'main');
-field('ghPath', settings['path_'+CFG.id]||CFG.path);
+field('ghOwner','ymizuno401-arch');
+field('ghRepo','company-site-prototype');
+field('ghBranch','main');
+field('ghPath', CFG.path);
 field('ghToken', settings.token||'');
 function readSettings(){
-  var s={owner:$('ghOwner').value.trim(),repo:$('ghRepo').value.trim(),branch:$('ghBranch').value.trim()||'main',token:$('ghToken').value.trim()};
-  s.path=$('ghPath').value.trim()||CFG.path;
+  var s={owner:'ymizuno401-arch',repo:'company-site-prototype',branch:'main',token:$('ghToken').value.trim()};
+  s.path=CFG.path;
   var store={}; try{store=JSON.parse(lsGet(GHK))||{}}catch(e){}
   store.owner=s.owner;store.repo=s.repo;store.branch=s.branch;store.token=s.token;store['path_'+CFG.id]=s.path;
   lsSet(GHK,JSON.stringify(store));
@@ -346,7 +340,7 @@ $('ghLoad').addEventListener('click',function(){
     try{ d=JSON.parse(text) }catch(e){ status('GitHub側のファイルがJSONとして読めませんでした。今のデータはそのままです。',false); return }
     if(!CFG.validate(d)){ status('GitHub側のファイル形式が、このエディタの形式と合いません。今のデータはそのままです。',false); return }
     if(!confirm('GitHubの内容で、このブラウザ内のデータを上書きします。よろしいですか？')){ status('読み込みをやめました。今のデータはそのままです。'); return }
-    lsSet(CFG.key, JSON.stringify(d));
+    lsSet(CFG.key, JSON.stringify(d)); lsSet('ghBase_'+CFG.id,hashStr(JSON.stringify(d))); lsSet('ghSyncHash_'+CFG.id,hashStr(JSON.stringify(d)));
     status('読み込みました。画面を再表示します…',true);
     setTimeout(function(){location.reload()},600);
   }).catch(function(e){ status('読み込みに失敗しました：'+e.message+'（今のデータはそのままです）',false) });
@@ -354,18 +348,21 @@ $('ghLoad').addEventListener('click',function(){
 $('ghSave').addEventListener('click',function(){
   var s=needSettings(); if(!s)return; status('GitHubへ保存しています…');
   var payload; try{ payload=JSON.stringify(CFG.getData(),null,2) }catch(e){ status('保存するデータの取り出しに失敗しました。',false); return }
-  function attempt(retried){
+  function attempt(){
     return getFile(s).then(function(f){
+      if(!f || hashStr(JSON.stringify(JSON.parse(b64dec(f.content))))!==lsGet('ghBase_'+CFG.id)){
+        throw new Error('仮サイト側のデータが未読み込みか更新されています。編集をJSONに書き出し、GitHubから最新データを読み込んでください。');
+      }
       var body={message:'更新アプリから保存（'+CFG.label+'）',content:b64enc(payload),branch:s.branch};
       if(f&&f.sha) body.sha=f.sha;
       return api(s,'/contents/'+s.path.split('/').map(encodeURIComponent).join('/'),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     }).then(function(res){
-      if(!res.ok&&(res.status===409||res.status===422)&&!retried){ return attempt(true) }
+
       if(!res.ok){ return res.text().then(function(){ status('保存できませんでした：'+errText(res),false) }) }
-      lsSet('ghSyncHash_'+CFG.id,hashStr(payload)); status('GitHubへ保存しました：'+s.path+'（反映は数十秒〜数分で公開側に出ます）',true);
+      lsSet('ghBase_'+CFG.id,hashStr(JSON.stringify(JSON.parse(payload)))); lsSet('ghSyncHash_'+CFG.id,hashStr(JSON.stringify(JSON.parse(payload)))); status('GitHubへ保存しました：'+s.path+'（反映は数十秒〜数分で公開側に出ます）',true);
     });
   }
-  attempt(false).catch(function(e){ status('保存に失敗しました：'+e.message,false) });
+  attempt().catch(function(e){ status('保存に失敗しました：'+e.message,false) });
 });
 
 /* ---- GitHub login (device flow) ---- */
@@ -423,11 +420,11 @@ function autoLoad(force){
     var text=b64dec(f.content); var d; try{d=JSON.parse(text)}catch(e){return}
     if(!CFG.validate(d))return;
     var local=lsGet(CFG.key)||'';
-    if(hashStr(text)===hashStr(local))return;
+    if(hashStr(JSON.stringify(d))===hashStr(local)){lsSet('ghBase_'+CFG.id,hashStr(local));return;}
     var sh=lsGet('ghSyncHash_'+CFG.id);
     if(local&&sh&&hashStr(local)!==sh){status('この端末に未送信の編集があるため、自動読み込みを止めました。先に「GitHubへ保存する」か保存ボタンで送信してください');return}
     try{if(sessionStorage.getItem('ghAuto_'+CFG.id)==='1'&&!force)return; sessionStorage.setItem('ghAuto_'+CFG.id,'1')}catch(e){}
-    lsSet(CFG.key,text); lsSet('ghSyncHash_'+CFG.id,hashStr(text));
+    lsSet(CFG.key,JSON.stringify(d)); lsSet('ghSyncHash_'+CFG.id,hashStr(JSON.stringify(d))); lsSet('ghBase_'+CFG.id,hashStr(JSON.stringify(d)));
     status('GitHubの最新データを読み込みました',true);
     setTimeout(function(){try{location.reload()}catch(e){}},500);
   }).catch(function(){});
@@ -444,6 +441,13 @@ if(det){
   if(main) main.insertBefore(bar, main.firstChild); else det.parentNode.insertBefore(bar, det);
   renderLoginBar();
   if(auth.token){ setTimeout(function(){autoLoad(false)},900); }
+  else if(!lsGet(CFG.key)){
+    fetch('../'+CFG.path,{cache:'no-store'}).then(function(res){if(!res.ok)throw new Error();return res.json()}).then(function(d){
+      if(!CFG.validate(d)||lsGet(CFG.key))return;
+      var text=JSON.stringify(d);
+      if(lsSet(CFG.key,text)){lsSet('ghSyncHash_'+CFG.id,hashStr(text));lsSet('ghBase_'+CFG.id,hashStr(text));location.reload()}
+    }).catch(function(){status('仮サイトのデータを読み込めませんでした',false)});
+  }
 }
 
 })();
@@ -455,7 +459,7 @@ if(det){
   var path=location.pathname;
   var page=path.indexOf('articles.html')>=0?'articles':path.indexOf('members.html')>=0?'members':path.indexOf('site.html')>=0?'site':'top';
   var items=[['top','./','管理トップ'],['articles','./articles.html','記事を書く'],['members','./members.html','メンバー'],['site','./site.html','ページ編集']];
-  var nav=items.map(function(i){return '<a href="'+i[1]+'"'+(i[0]===page?' class="on"':'')+'>'+i[2]+'</a>'}).join('')+'<a href="../cprime2/" target="_blank" rel="noopener">サイトを見る ↗</a>';
+  var nav=items.map(function(i){return '<a href="'+i[1]+'"'+(i[0]===page?' class="on"':'')+'>'+i[2]+'</a>'}).join('')+'<a href="../cprime-glacier/" target="_blank" rel="noopener">仮サイトを見る ↗</a>';
   var aside=document.createElement('aside'); aside.className='admin-side';
   aside.innerHTML='<div class="brand">ATELIER VERDE<small>管理画面</small></div><nav>'+nav+'</nav><div class="foot">ログインは管理トップだけです</div>';
   document.body.insertBefore(aside, document.body.firstChild);

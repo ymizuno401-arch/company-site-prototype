@@ -1,0 +1,125 @@
+{
+  "sections": [
+    {
+      "id": "hero",
+      "type": "hero",
+      "title": "VOICE, dressed in CHARACTER.",
+      "jp": "VOICE ACTOR × COSPLAY — ENTERTAINMENT",
+      "visible": true,
+      "items": [
+        {
+          "id": "item-1",
+          "label": "リード文",
+          "text": "声と姿で、キャラクターに命を吹き込むエンターテインメント会社。声優とコスプレを軸に、出演・イベント・コンテンツ制作までを一貫して手がけます。"
+        },
+        {
+          "id": "item-2",
+          "label": "ポイント",
+          "text": "所属メンバーの出演・マネジメント"
+        },
+        {
+          "id": "item-3",
+          "label": "ポイント",
+          "text": "コスプレ・ライブイベントの企画運営"
+        },
+        {
+          "id": "item-4",
+          "label": "ポイント",
+          "text": "映像・SNSコンテンツの制作支援"
+        }
+      ]
+    },
+    {
+      "id": "business",
+      "type": "business",
+      "title": "BUSINESS",
+      "jp": "事業一覧",
+      "visible": true,
+      "items": [
+        {
+          "id": "item-1",
+          "label": "声優・タレント マネジメント",
+          "text": "アニメ・ゲーム・ナレーションなどの出演調整と、所属メンバーの活動支援を行います。"
+        },
+        {
+          "id": "item-2",
+          "label": "コスプレ・ライブイベント",
+          "text": "ステージ出演、撮影会、ファンイベントの企画・運営。衣装制作のサポートも含みます。"
+        },
+        {
+          "id": "item-3",
+          "label": "コンテンツ制作",
+          "text": "動画・配信・SNS向けコンテンツの企画と制作。キャラクターの魅力を日常的に届けます。"
+        },
+        {
+          "id": "item-4",
+          "label": "コラボレーション・グッズ",
+          "text": "企業・作品とのタイアップ出演やコラボ企画、オリジナルグッズの企画・販売を行います。"
+        }
+      ]
+    },
+    {
+      "id": "company",
+      "type": "company",
+      "title": "COMPANY",
+      "jp": "会社概要",
+      "visible": true,
+      "items": [
+        {
+          "id": "item-1",
+          "label": "会社名",
+          "text": "合同会社Barang"
+        },
+        {
+          "id": "item-2",
+          "label": "事業内容",
+          "text": "声優・タレントのマネジメント／コスプレ・ライブイベントの企画運営／コンテンツ制作／コラボレーション企画"
+        },
+        {
+          "id": "item-3",
+          "label": "所在地",
+          "text": "東京都内（詳細は確定後に掲載）"
+        },
+        {
+          "id": "item-4",
+          "label": "設立",
+          "text": "（確定後に掲載）"
+        },
+        {
+          "id": "item-5",
+          "label": "お問い合わせ",
+          "text": "下記フォームよりご連絡ください"
+        }
+      ]
+    },
+    {
+      "id": "partners",
+      "type": "partners",
+      "title": "PARTNERS",
+      "jp": "提携先",
+      "visible": true,
+      "items": [
+        {
+          "id": "item-1",
+          "label": "提携先ロゴ",
+          "text": ""
+        },
+        {
+          "id": "item-2",
+          "label": "提携先ロゴ",
+          "text": ""
+        },
+        {
+          "id": "item-3",
+          "label": "提携先ロゴ",
+          "text": ""
+        },
+        {
+          "id": "item-4",
+          "label": "提携先ロゴ",
+          "text": ""
+        }
+      ]
+    }
+  ]
+}

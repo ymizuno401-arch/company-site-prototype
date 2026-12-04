@@ -170,10 +170,10 @@ body>header{background:var(--bg)!important}
 <details id="ghPanel" style="margin:12px 16px;background:#fff;border:1.5px solid #0c3b2e;border-radius:12px;padding:12px 16px">
 <summary style="font-weight:800;cursor:pointer;color:#0c3b2e">管理者設定（普段は開きません）</summary>
 <div style="display:grid;gap:8px;max-width:640px;margin-top:10px;font-size:13px">
-<label>リポジトリの持ち主 <input id="ghOwner" type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px"></label>
-<label>リポジトリ名 <input id="ghRepo" type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px"></label>
-<label>ブランチ <input id="ghBranch" type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px"></label>
-<label>保存先ファイル（このエディタ用） <input id="ghPath" type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px"></label>
+<label>リポジトリの持ち主 <input id="ghOwner" readonly type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px"></label>
+<label>リポジトリ名 <input id="ghRepo" readonly type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px"></label>
+<label>ブランチ <input id="ghBranch" readonly type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px"></label>
+<label>保存先ファイル（このエディタ用） <input id="ghPath" readonly type="text" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px"></label>
 <label>アクセストークン（fine-grained PAT） <input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px"></label>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <button id="ghTest" type="button">接続テスト</button>
@@ -196,7 +196,7 @@ body>header{background:var(--bg)!important}
 </main>
 <button id="toTop" title="上に戻る" aria-label="上に戻る">△</button>
 <script>
-const KEY='companySiteMembersV1';
+const KEY='companyGlacierMembersV1';
 const memStore={};function safeGet(k){try{return localStorage.getItem(k)}catch(e){return memStore[k]||null}}let saveFailed=false;function safeSet(k,v){try{localStorage.setItem(k,v);saveFailed=false;return true}catch(e){memStore[k]=v;if(!saveFailed){saveFailed=true;setTimeout(()=>alert('保存容量を超えたため、この端末に保存できていません。JSON書き出しでバックアップを取り、不要な画像・動画を減らしてください。'),50)}return false}}
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const safeUrl=u=>{u=String(u||'').replace(/[\u0000-\u0020]+/g,'');if(!u)return '';if(/^(https?:|mailto:|tel:)/i.test(u))return u;if(u[0]==='#'||u.startsWith('/')||u.startsWith('./')||u.startsWith('../'))return u;if(!/^[a-z][a-z0-9+.-]*:/i.test(u))return u;return ''};
@@ -204,7 +204,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const sanitize=s=>String(s||'').toLowerCase().replace(/[^a-z0-9-]/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');
 function readImageFile(file,maxW){return new Promise((res,rej)=>{const img=new Image();const url=URL.createObjectURL(file);img.onload=()=>{const scale=Math.min(1,maxW/img.naturalWidth);const w=Math.round(img.naturalWidth*scale),h=Math.round(img.naturalHeight*scale);const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(url);let out=cv.toDataURL('image/webp',0.85);if(!out.startsWith('data:image/webp'))out=cv.toDataURL('image/jpeg',0.85);res(out)};img.onerror=rej;img.src=url})}
 function readRawFile(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)})}
-const blank=()=>({id:uid(),status:'draft',name:'',role:'VOICE ACTOR',slug:'',catch:'',profile:'',works:'',portrait:'',gallery:[],videoUrl:'',videoData:'',sns:[{name:'X',url:''},{name:'Instagram',url:''},{name:'YouTube',url:''},{name:'TikTok',url:''}]});
+const blank=()=>({id:uid(),status:'draft',name:'',role:'VOICE ACTOR',slug:'',catch:'',profile:'',works:'',group:'member',portrait:'',gallery:[],videoUrl:'',videoData:'',sns:[{name:'X',url:''},{name:'Instagram',url:''},{name:'YouTube',url:''},{name:'TikTok',url:''}]});
 function defaults(){return [{...blank(),id:uid(),status:'published',name:'メンバー A',role:'VOICE ACTOR',slug:'member-a',catch:'アニメ・ゲーム出演／ナレーション',profile:'プロフィール文は確定後に掲載します。',works:'出演作A\n出演作B'}]}
 let members;try{members=JSON.parse(safeGet(KEY))||defaults()}catch(e){members=defaults()}
 members.forEach(m=>{if(!Array.isArray(m.sns)){m.sns=[{name:'X',url:m.x||''},{name:'Instagram',url:m.instagram||''},{name:'YouTube',url:m.youtube||''},{name:'TikTok',url:''}]}delete m.x;delete m.instagram;delete m.youtube;if(!Array.isArray(m.gallery))m.gallery=[]});
@@ -221,12 +221,13 @@ function renderEditor(){const ed=document.getElementById('editor');const m=get()
  <button type="button" id="mSaveDraft">下書き保存</button>
  <button type="button" class="primary" id="mSavePub">公開する</button>
  <button type="button" id="mPreviewBtn">プレビュー</button>
- <a href="https://ymizuno401-arch.github.io/company-site-prototype/cprime2/#members" target="_blank" rel="noopener" style="font-size:13px">サイトで確認 ↗</a>
+ <a href="https://ymizuno401-arch.github.io/company-site-prototype/cprime-glacier/#members" target="_blank" rel="noopener" style="font-size:13px">サイトで確認 ↗</a>
  <span id="mSaveMsg" style="font-size:12.5px;color:#0c3b2e;font-weight:700"></span>
  </div>
  <h2 style="margin:10px 0 0;font-size:17px">メンバーを編集</h2>
  <label>名前</label><input data-k="name" value="${esc(m.name)}" placeholder="メンバー名">
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label>肩書き（英字）</label><input data-k="role" value="${esc(m.role)}" placeholder="VOICE ACTOR / COSPLAYER"></div>
+<label>掲載先<select data-k="group"><option value="member" ${m.group!=='staff'?'selected':''}>所属メンバー</option><option value="staff" ${m.group==='staff'?'selected':''}>制作スタッフ</option></select></label>
  <div><label>状態</label><select data-k="status"><option value="draft" ${m.status==='draft'?'selected':''}>下書き</option><option value="published" ${m.status==='published'?'selected':''}>公開</option></select></div></div>
  <label>パーマリンク（英小文字・数字・ハイフン）</label><input data-k="slug" value="${esc(m.slug)}" placeholder="member-a">
  <p class="note">詳細ページURL：${esc(memberUrl(m))}</p>
@@ -287,7 +288,7 @@ renderList();renderEditor();renderPreview();
 </script>
 
 <script>
-window.__GHCFG = {id:'members',key:'companySiteMembersV1',path:'data/members.json',label:'メンバー編集',validate:function(d){return Array.isArray(d)},getData:function(){return members}};
+window.__GHCFG = {id:'glacier-members',key:'companyGlacierMembersV1',path:'data/glacier/members.json',label:'メンバー編集',validate:function(d){return Array.isArray(d)},getData:function(){return members}};
 (function(){
 var CFG=window.__GHCFG, GHK='companySiteGitHubV1';
 function $(id){return document.getElementById(id)}
@@ -295,14 +296,14 @@ function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
 var settings={}; try{settings=JSON.parse(lsGet(GHK))||{}}catch(e){settings={}}
 function field(id,val){var el=$(id); if(el&&el.value==='') el.value=val||''}
-field('ghOwner', settings.owner||'ymizuno401-arch');
-field('ghRepo', settings.repo||'company-site-prototype');
-field('ghBranch', settings.branch||'main');
-field('ghPath', settings['path_'+CFG.id]||CFG.path);
+field('ghOwner','ymizuno401-arch');
+field('ghRepo','company-site-prototype');
+field('ghBranch','main');
+field('ghPath', CFG.path);
 field('ghToken', settings.token||'');
 function readSettings(){
-  var s={owner:$('ghOwner').value.trim(),repo:$('ghRepo').value.trim(),branch:$('ghBranch').value.trim()||'main',token:$('ghToken').value.trim()};
-  s.path=$('ghPath').value.trim()||CFG.path;
+  var s={owner:'ymizuno401-arch',repo:'company-site-prototype',branch:'main',token:$('ghToken').value.trim()};
+  s.path=CFG.path;
   var store={}; try{store=JSON.parse(lsGet(GHK))||{}}catch(e){}
   store.owner=s.owner;store.repo=s.repo;store.branch=s.branch;store.token=s.token;store['path_'+CFG.id]=s.path;
   lsSet(GHK,JSON.stringify(store));
@@ -337,7 +338,7 @@ $('ghLoad').addEventListener('click',function(){
     try{ d=JSON.parse(text) }catch(e){ status('GitHub側のファイルがJSONとして読めませんでした。今のデータはそのままです。',false); return }
     if(!CFG.validate(d)){ status('GitHub側のファイル形式が、このエディタの形式と合いません。今のデータはそのままです。',false); return }
     if(!confirm('GitHubの内容で、このブラウザ内のデータを上書きします。よろしいですか？')){ status('読み込みをやめました。今のデータはそのままです。'); return }
-    lsSet(CFG.key, JSON.stringify(d));
+    lsSet(CFG.key, JSON.stringify(d)); lsSet('ghBase_'+CFG.id,hashStr(JSON.stringify(d))); lsSet('ghSyncHash_'+CFG.id,hashStr(JSON.stringify(d)));
     status('読み込みました。画面を再表示します…',true);
     setTimeout(function(){location.reload()},600);
   }).catch(function(e){ status('読み込みに失敗しました：'+e.message+'（今のデータはそのままです）',false) });
@@ -345,18 +346,21 @@ $('ghLoad').addEventListener('click',function(){
 $('ghSave').addEventListener('click',function(){
   var s=needSettings(); if(!s)return; status('GitHubへ保存しています…');
   var payload; try{ payload=JSON.stringify(CFG.getData(),null,2) }catch(e){ status('保存するデータの取り出しに失敗しました。',false); return }
-  function attempt(retried){
+  function attempt(){
     return getFile(s).then(function(f){
+      if(!f || hashStr(JSON.stringify(JSON.parse(b64dec(f.content))))!==lsGet('ghBase_'+CFG.id)){
+        throw new Error('仮サイト側のデータが未読み込みか更新されています。編集をJSONに書き出し、GitHubから最新データを読み込んでください。');
+      }
       var body={message:'更新アプリから保存（'+CFG.label+'）',content:b64enc(payload),branch:s.branch};
       if(f&&f.sha) body.sha=f.sha;
       return api(s,'/contents/'+s.path.split('/').map(encodeURIComponent).join('/'),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     }).then(function(res){
-      if(!res.ok&&(res.status===409||res.status===422)&&!retried){ return attempt(true) }
+
       if(!res.ok){ return res.text().then(function(){ status('保存できませんでした：'+errText(res),false) }) }
-      lsSet('ghSyncHash_'+CFG.id,hashStr(payload)); status('GitHubへ保存しました：'+s.path+'（反映は数十秒〜数分で公開側に出ます）',true);
+      lsSet('ghBase_'+CFG.id,hashStr(JSON.stringify(JSON.parse(payload)))); lsSet('ghSyncHash_'+CFG.id,hashStr(JSON.stringify(JSON.parse(payload)))); status('GitHubへ保存しました：'+s.path+'（反映は数十秒〜数分で公開側に出ます）',true);
     });
   }
-  attempt(false).catch(function(e){ status('保存に失敗しました：'+e.message,false) });
+  attempt().catch(function(e){ status('保存に失敗しました：'+e.message,false) });
 });
 
 /* ---- GitHub login (device flow) ---- */
@@ -414,11 +418,11 @@ function autoLoad(force){
     var text=b64dec(f.content); var d; try{d=JSON.parse(text)}catch(e){return}
     if(!CFG.validate(d))return;
     var local=lsGet(CFG.key)||'';
-    if(hashStr(text)===hashStr(local))return;
+    if(hashStr(JSON.stringify(d))===hashStr(local)){lsSet('ghBase_'+CFG.id,hashStr(local));return;}
     var sh=lsGet('ghSyncHash_'+CFG.id);
     if(local&&sh&&hashStr(local)!==sh){status('この端末に未送信の編集があるため、自動読み込みを止めました。先に「GitHubへ保存する」か保存ボタンで送信してください');return}
     try{if(sessionStorage.getItem('ghAuto_'+CFG.id)==='1'&&!force)return; sessionStorage.setItem('ghAuto_'+CFG.id,'1')}catch(e){}
-    lsSet(CFG.key,text); lsSet('ghSyncHash_'+CFG.id,hashStr(text));
+    lsSet(CFG.key,JSON.stringify(d)); lsSet('ghSyncHash_'+CFG.id,hashStr(JSON.stringify(d))); lsSet('ghBase_'+CFG.id,hashStr(JSON.stringify(d)));
     status('GitHubの最新データを読み込みました',true);
     setTimeout(function(){try{location.reload()}catch(e){}},500);
   }).catch(function(){});
@@ -435,6 +439,13 @@ if(det){
   if(main) main.insertBefore(bar, main.firstChild); else det.parentNode.insertBefore(bar, det);
   renderLoginBar();
   if(auth.token){ setTimeout(function(){autoLoad(false)},900); }
+  else if(!lsGet(CFG.key)){
+    fetch('../'+CFG.path,{cache:'no-store'}).then(function(res){if(!res.ok)throw new Error();return res.json()}).then(function(d){
+      if(!CFG.validate(d)||lsGet(CFG.key))return;
+      var text=JSON.stringify(d);
+      if(lsSet(CFG.key,text)){lsSet('ghSyncHash_'+CFG.id,hashStr(text));lsSet('ghBase_'+CFG.id,hashStr(text));location.reload()}
+    }).catch(function(){status('仮サイトのデータを読み込めませんでした',false)});
+  }
 }
 
 })();
@@ -446,7 +457,7 @@ if(det){
   var path=location.pathname;
   var page=path.indexOf('articles.html')>=0?'articles':path.indexOf('members.html')>=0?'members':path.indexOf('site.html')>=0?'site':'top';
   var items=[['top','./','管理トップ'],['articles','./articles.html','記事を書く'],['members','./members.html','メンバー'],['site','./site.html','ページ編集']];
-  var nav=items.map(function(i){return '<a href="'+i[1]+'"'+(i[0]===page?' class="on"':'')+'>'+i[2]+'</a>'}).join('')+'<a href="../cprime2/" target="_blank" rel="noopener">サイトを見る ↗</a>';
+  var nav=items.map(function(i){return '<a href="'+i[1]+'"'+(i[0]===page?' class="on"':'')+'>'+i[2]+'</a>'}).join('')+'<a href="../cprime-glacier/" target="_blank" rel="noopener">仮サイトを見る ↗</a>';
   var aside=document.createElement('aside'); aside.className='admin-side';
   aside.innerHTML='<div class="brand">ATELIER VERDE<small>管理画面</small></div><nav>'+nav+'</nav><div class="foot">ログインは管理トップだけです</div>';
   document.body.insertBefore(aside, document.body.firstChild);
