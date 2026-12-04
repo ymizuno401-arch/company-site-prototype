@@ -924,11 +924,11 @@ loadTrialData('articles', function(records) {
     var cat = Object.hasOwn(labels, record.cat) ? record.cat : 'info';
     var date=String(record.date || '');
     var fallback=(cat+'-'+date.replaceAll('-','')+'-'+String(record.id||'').slice(0,4)).replace(/[^a-z0-9_-]/gi,'').toLowerCase();
-    return {cat:cat,tag:labels[cat],title:record.title,slug:record.slug||fallback,
+    return {cat:cat,tag:labels[cat],title:record.title,slug:record.slug||fallback,listOrder:record.listOrder,
       date:String(record.date || '').replaceAll('-', '.'),
       body:record.summary || asText(record.body).slice(0,120),
       detail:record.body,thumb:imageSource(record.thumb)};
-  }).sort(function(a,b){return b.date.localeCompare(a.date);});
+  }).sort(function(a,b){return (a.listOrder??-1)-(b.listOrder??-1)||b.date.localeCompare(a.date);});
   render();
   const query=new URLSearchParams(location.search);
   const review=query.get('review');
