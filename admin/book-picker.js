@@ -1,11 +1,17 @@
 (()=>{
  const origin='https://openlibrary.org';
- async function json(path,signal){
-   const response=await fetch(origin+path,{signal,credentials:'omit'});
+ async function json(url,signal){
+   const response=await fetch(url,{signal,credentials:'omit'});
    if(!response.ok)throw Error('book search');
    return response.json();
  }
  const editionKey=/^\/books\/OL\d+M$/;
+ function isbn13(value){
+   if(value.length===13)return value;
+   const base='978'+value.slice(0,9);
+   const sum=Array.from(base,(digit,index)=>Number(digit)*(index%2?3:1)).reduce((total,digit)=>total+digit,0);
+   return base+((10-sum%10)%10);
+ }
  function normalize(edition,preferred){
    const codes=[...(edition.isbn_13||[]),...(edition.isbn_10||[]),...(edition.isbn||[])].filter(code=>/^(?:97[89]\d{10}|\d{9}[\dX])$/i.test(code));
    const isbn=preferred?codes.find(code=>code.toUpperCase()===preferred.toUpperCase()):codes[0];
@@ -25,8 +31,8 @@
    let active;
    function choose(record,author,parent){
      const title=document.createElement('strong');title.textContent=record.title;
-     const info=document.createElement('div');info.className='note';info.textContent=[author,record.publisher,record.year,'ISBN '+record.isbn].filter(Boolean).join(' · ');
-     const button=document.createElement('button');button.type='button';button.textContent='この版を追加';
+     const info=document.createElement('div');info.className='note';info.textContent=[author,record.publisher,record.year,record.isbn?'ISBN '+record.isbn:''].filter(Boolean).join(' · ');
+     const button=document.createElement('button');button.type='button';button.textContent=record.isbn?'この版を追加':'この書名を使う';
      button.onclick=()=>{
          onSelect({...record,author});
        message.textContent='追加しました。購入先のリンクを確認できます。';
@@ -40,13 +46,28 @@
      const request=active,timeout=setTimeout(()=>request.abort(),10000);
      result.replaceChildren();message.textContent='書籍を探しています…';submit.disabled=true;
      try{
-       const isbn=query.replace(/[-\s]/g,'');
+       const isbn=query.normalize('NFKC').replace(/[‐‑–—−ー\s-]/g,'');
        const byIsbn=/^(?:97[89]\d{10}|\d{9}[\dX])$/i.test(isbn);
-       const params=new URLSearchParams({q:byIsbn?'isbn:'+isbn:query+' language:jpn',limit:'8',fields:'key,title,author_name,editions,editions.key,editions.title,editions.isbn,editions.publisher,editions.publish_year'});
-       let data=await json('/search.json?'+params,request.signal);
-       const hasEdition=data=>data.docs?.some(entry=>entry.editions?.docs?.some(item=>normalize(item,byIsbn?isbn:null)));
-       if(!byIsbn&&!hasEdition(data)){
-         params.set('q',query);data=await json('/search.json?'+params,request.signal);
+       if(byIsbn){
+         const exact=isbn13(isbn);
+         const records=await json('https://api.openbd.jp/v1/get?isbn='+exact,request.signal).catch(error=>{
+           if(request.signal.aborted)throw error;
+           return [];
+         });
+         const book=records?.[0]?.summary;
+         if(book?.title&&book.isbn===exact){
+           if(active!==request||!host.isConnected)return;
+           onSelect({title:book.title,author:book.author,publisher:book.publisher,isbn:exact});
+           message.textContent='ISBNの一致する書誌情報と購入先リンクを入力しました。';
+           return;
+         }
+       }
+       const params=new URLSearchParams({limit:'10',fields:'key,title,author_name,publisher,first_publish_year,editions,editions.key,editions.title,editions.isbn,editions.publisher,editions.publish_year'});
+       if(byIsbn)params.set('q','isbn:'+isbn);else params.set('title',query);
+       let data=await json(origin+'/search.json?'+params,request.signal);
+       if(!byIsbn&&!data.docs?.length){
+         params.delete('title');params.set('q',query);
+         data=await json(origin+'/search.json?'+params,request.signal);
        }
        if(active!==request||!host.isConnected)return;
        const choices=[];let alternateCount=0;
@@ -54,8 +75,9 @@
          const picks=(entry.editions?.docs||[]).map(edition=>normalize(edition,byIsbn?isbn:null)).filter(Boolean);
          const author=entry.author_name?.[0]||'';
          const key=/^\/works\/OL\d+W$/.test(entry.key)?entry.key:'';
-         if(!key&&!picks.length)continue;
+         if(!key&&!picks.length&&!entry.title)continue;
          const card=document.createElement('section');card.className='book-candidate';
+         if(!picks.length&&entry.title)choose({title:entry.title,publisher:(entry.publisher||[])[0],year:entry.first_publish_year,isbn:''},author,card);
          for(const item of picks){choose(item,author,card);choices.push({...item,author})}
          if(key&&(entry.editions?.numFound>picks.length||!picks.length)){
            alternateCount++;
@@ -63,7 +85,7 @@
            editions.onclick=async()=>{
              editions.disabled=true;
              try{
-               const response=await json(key+'/editions.json?limit=35',AbortSignal.timeout(10000));
+               const response=await json(origin+key+'/editions.json?limit=35',AbortSignal.timeout(10000));
                if(active!==request||!card.isConnected)return;
                const entries=(response.entries||[]).filter(item=>editionKey.test(item.key)).map(normalize).filter(Boolean);
                const known=new Set(picks.map(item=>item.isbn));
