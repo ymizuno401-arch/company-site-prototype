@@ -753,7 +753,7 @@ html.js-reveal .reveal.in{opacity:1;transform:translateY(0);transition-property:
 </div>
 </div>
 </footer>
-<dialog id="newsDetail" style="max-width:min(680px,90vw);border:1px solid #ddd;padding:24px"><form method="dialog"><button>閉じる</button></form><time></time><h2></h2><p style="white-space:pre-line"></p></dialog>
+<dialog id="newsDetail" style="max-width:min(680px,90vw);border:1px solid #ddd;padding:24px"><form method="dialog"><button>閉じる</button></form><time></time><h2></h2><div class="news-detail-body" style="white-space:pre-line;overflow-wrap:anywhere"></div></dialog>
 
 <script>
 (function(){
@@ -859,6 +859,26 @@ function asText(html) {
   template.content.querySelectorAll('p,div,li,br,h2,h3').forEach(function(node){ node.append('\n'); });
   return template.content.textContent.trim();
 }
+function articleBody(container,article){
+ container.textContent='';
+ if(!article.detail){container.textContent=article.body||'';return}
+ const template=document.createElement('template');
+ template.innerHTML=article.detail;
+ const allowed=new Set(['P','DIV','H2','H3','H4','BR','UL','OL','LI','STRONG','B','EM','I','BLOCKQUOTE','HR','IMG']);
+ function copy(node,parent){
+  if(node.nodeType===Node.TEXT_NODE){parent.append(document.createTextNode(node.textContent));return}
+  if(node.nodeType!==Node.ELEMENT_NODE||['SCRIPT','STYLE','IFRAME','OBJECT','SVG','MATH'].includes(node.tagName))return;
+  const element=allowed.has(node.tagName)?document.createElement(node.tagName):parent;
+  if(node.tagName==='IMG'){
+   const src=imageSource(node.getAttribute('src'));
+   if(!src)return;
+   element.src=src;element.alt=node.getAttribute('alt')||'';element.style.cssText='max-width:100%;height:auto';
+  }
+  if(element!==parent)parent.append(element);
+  node.childNodes.forEach(child=>copy(child,element));
+ }
+ template.content.childNodes.forEach(node=>copy(node,container));
+}
 var dialog = document.getElementById('newsDetail');
 track.addEventListener('click', function(event) {
   var card = event.target.closest('[data-news]');
@@ -868,7 +888,7 @@ track.addEventListener('click', function(event) {
   if (!article) return;
   dialog.querySelector('h2').textContent = article.title;
   dialog.querySelector('time').textContent = article.date;
-  dialog.querySelector('p').textContent = article.detail || article.body;
+  articleBody(dialog.querySelector('.news-detail-body'),article);
   dialog.showModal();
 });
 loadTrialData('articles', function(records) {
@@ -879,7 +899,7 @@ loadTrialData('articles', function(records) {
     return {cat:cat,tag:labels[cat],title:record.title,
       date:String(record.date || '').replaceAll('-', '.'),
       body:record.summary || asText(record.body).slice(0,120),
-      detail:asText(record.body),thumb:imageSource(record.thumb)};
+      detail:record.body,thumb:imageSource(record.thumb)};
   }).sort(function(a,b){return b.date.localeCompare(a.date);});
   render();
 });
