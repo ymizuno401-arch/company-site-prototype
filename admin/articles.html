@@ -256,6 +256,19 @@ body:has(#editor:not([hidden]))>.article-nav{max-width:1200px}
 .article-state[data-state="scheduled"],.article-state[data-state="review"]{background:#f5ebd6;color:#6b4d16}
 .article-updated{font-size:12px;color:#58675d;font-variant-numeric:tabular-nums}
 @media(max-width:680px){.article-list-details{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:0 6px 8px}}
+</style><style id="bulkArticleList">
+.bulk-articles{min-height:48px;display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;margin:8px 0 16px}
+.bulk-articles label{display:inline-flex;align-items:center;gap:8px;margin:0}
+#articleSelectionCount{font-size:13px;color:#365743}
+#bulkArticleActions,.book-links{display:flex;gap:8px;flex-wrap:wrap}
+#bulkArticleActions button{min-height:34px;padding:5px 10px;border-radius:6px!important}
+#editor #reviewSchedule{max-width:560px}
+.article-select,.bulk-articles input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:#16633d;flex:0 0 auto}
+.article-list-row>.article-select{margin-left:6px}
+.article-list-controls{max-width:240px;justify-content:end}
+.book-search{margin-top:18px;padding-top:14px;border-top:1px solid #e3e7e2}
+.book-links a{font-size:14px;color:#185238;padding:7px 9px;text-underline-offset:4px}
+@media(max-width:680px){.article-list-row>.article-select{align-self:flex-start;margin:18px 8px 0 6px}.article-list-details{padding-left:34px}.article-list-controls{max-width:none}}
 </style></head><body data-admin-page="articles">
 <div id="site-gate" style="position:fixed;inset:0;z-index:99999;background:#14201a;display:flex;align-items:center;justify-content:center;padding:20px;">
   <div style="background:#fff;border-radius:14px;padding:28px 24px;max-width:340px;width:100%;text-align:center;font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans','Noto Sans JP',sans-serif;">
@@ -321,7 +334,7 @@ body:has(#editor:not([hidden]))>.article-nav{max-width:1200px}
 
 <main class="layout"><section id="articleList" class="workspace"><div class="workbar"><h1 id="listHeading" tabindex="-1">記事一覧</h1><button id="newBtn" class="primary">新しい記事を書く</button></div>
 <div class="article-filter"><label for="listFilter">表示</label><select id="listFilter"><option value="all">すべての記事</option><option value="draft">下書き</option><option value="published">公開中</option><option value="review">確認依頼</option><option value="scheduled">予約投稿</option></select></div>
-<p id="listActionStatus" role="status" class="note"></p><div id="list"></div></section><section class="workspace" id="editor" hidden></section><section class="workspace" id="articlePreview" hidden><div class="workbar"><button id="backToEditor">← 編集に戻る</button><h1 id="previewHeading" tabindex="-1">プレビュー</h1></div><div class="pv" id="preview"></div></section></main>
+<div class="bulk-articles"><label><input type="checkbox" id="selectArticles"> 表示中を選択</label><span id="articleSelectionCount"></span><div id="bulkArticleActions" hidden><button type="button" data-bulk="draft">下書きにする</button><button type="button" data-bulk="published">公開</button><button type="button" data-bulk="duplicate">複製</button><button type="button" data-bulk="delete">削除</button></div></div><p id="listActionStatus" role="status" class="note"></p><div id="list"></div></section><section class="workspace" id="editor" hidden></section><section class="workspace" id="articlePreview" hidden><div class="workbar"><button id="backToEditor">← 編集に戻る</button><h1 id="previewHeading" tabindex="-1">プレビュー</h1></div><div class="pv" id="preview"></div></section></main>
 <script>
 const KEY='companyGlacierArticlesV1';const uid=()=>Math.random().toString(36).slice(2,9);
 const roleName={subject:'話し手',interviewer:'聞き手',photographer:'撮影',writer:'文'};
@@ -389,38 +402,94 @@ const articleDateTime=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',yea
 function orderedArticles(){
  return [...arts].sort((a,b)=>(a.listOrder??-1)-(b.listOrder??-1)||String(b.date||'').localeCompare(String(a.date||'')));
 }
+const selectedArticles=new Set();
+const articleStates={draft:'非公開（下書き）',review:'確認待ち',scheduled:'予約',published:'公開中'};
+function visibleArticles(){
+ return orderedArticles().filter(article=>listFilter==='all'||article.status===listFilter);
+}
+function duplicateArticle(article){
+ const copy=JSON.parse(JSON.stringify(article));
+ Object.assign(copy,{id:uid(),title:(article.title||'（無題）')+'（コピー）',status:'draft',slug:'',publishAt:''});
+ for(const key of ['listOrder','updatedAt','reviewToken','previewToken','previewIssuedAt'])delete copy[key];
+ return copy;
+}
+function listStatus(text){document.getElementById('listActionStatus').textContent=text}
+function saveListChange(message,remote){
+ if(!saveArticles()){listStatus('この端末に保存できませんでした。');return}
+ renderList();listStatus(message);
+ if(remote)document.dispatchEvent(new Event('barang:save-article'));
+}
+function performListAction(type,items){
+ if(!items.length)return;
+ const count=items.length+'件';
+ if(type==='duplicate'){
+  if(role==='photographer')return;
+  arts.unshift(...items.map(duplicateArticle));selectedArticles.clear();
+  saveListChange(count+'を下書きとして複製しました。',false);return;
+ }
+ if(type==='delete'){
+  if(!canDelete()||!confirm(count+'の記事を削除しますか？'))return;
+  const ids=new Set(items.map(a=>a.id));
+  const remote=items.some(a=>a.status!=='draft'||a.slug||a.reviewToken);
+  arts=arts.filter(a=>!ids.has(a.id));
+  if(ids.has(cur))cur=arts[0]?.id;
+  selectedArticles.clear();saveListChange(count+'を削除しました。',remote);return;
+ }
+ if(!canPublish())return;
+ const edited=items.filter(article=>article.status!==type);
+ if(!edited.length){listStatus('選択した記事はすでに同じ状態です。');return}
+ if(type==='published'){
+  const invalid=edited.find(a=>!a.title.trim()||arts.some(other=>other.id!==a.id&&(other.slug||autoSlug(other))===(a.slug||autoSlug(a))));
+  if(invalid){listStatus('タイトルまたはパーマリンクを確認してください。 '+(invalid.title||'（無題）'));return}
+  if(!confirm(edited.length+'件の記事を仮サイトに公開しますか？'))return;
+  for(const a of edited){
+   if(!a.slug)a.slug=autoSlug(a);
+   delete a.reviewToken;delete a.previewToken;delete a.previewIssuedAt;
+  }
+ }else if(edited.some(a=>a.status==='published'||a.status==='scheduled')&&!confirm(edited.length+'件を非公開の下書きに戻しますか？'))return;
+ const remote=type==='published'||edited.some(a=>a.status!=='draft');
+ for(const a of edited)a.status=type;
+ selectedArticles.clear();
+ saveListChange(type==='published'?'仮サイトに送信しています…':'下書きに戻しました。',remote);
+}
+function updateListSelection(){
+ const visible=visibleArticles();
+ const count=visible.filter(article=>selectedArticles.has(article.id)).length;
+ const master=document.getElementById('selectArticles');
+ master.checked=visible.length>0&&count===visible.length;master.indeterminate=count>0&&count<visible.length;master.disabled=!visible.length;
+ document.getElementById('articleSelectionCount').textContent=count?count+'件選択中':'';
+ const bulk=document.getElementById('bulkArticleActions');bulk.hidden=!count;
+ for(const button of bulk.querySelectorAll('[data-bulk]')){
+  button.disabled=button.dataset.bulk==='duplicate'?role==='photographer':button.dataset.bulk==='delete'?!canDelete():!canPublish();
+ }
+}
 function renderList(){
  const box=document.getElementById('list');box.replaceChildren();
  const ordered=orderedArticles();
- const visible=ordered.filter(article=>listFilter==='all'||article.status===listFilter);
+ const visible=visibleArticles();
  for(const [index,a] of visible.entries()){
-  const row=document.createElement('div');row.className='article-list-row';
+  const row=document.createElement('div');row.className='article-list-row';row.dataset.row=a.id;
+  const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.className='article-select';
+  checkbox.setAttribute('aria-label',(a.title||'（無題）')+'を選択');checkbox.checked=selectedArticles.has(a.id);
+  checkbox.onchange=()=>{if(checkbox.checked)selectedArticles.add(a.id);else selectedArticles.delete(a.id);updateListSelection()};
   const b=document.createElement('button');b.type='button';b.className='art';
-  const state={draft:"非公開（下書き）",review:"確認待ち",scheduled:"予約",published:"公開中"}[a.status]||"非公開";
-  const badge=document.createElement('span');badge.className='article-state';badge.dataset.state=a.status;badge.textContent=state;
+  const badge=document.createElement('span');badge.className='article-state';badge.dataset.state=a.status;badge.textContent=articleStates[a.status]||'非公開';
   const title=document.createElement('b');title.textContent=a.title||'（無題）';
-  const meta=document.createElement('span');meta.className='article-meta';
-  meta.textContent=[catName[a.cat],a.date?'掲載日 '+a.date.replaceAll('-','/'):''].filter(Boolean).join(' · ');
+  const meta=document.createElement('span');meta.className='article-meta';meta.textContent=catName[a.cat]||'';
   const updated=document.createElement('span');updated.className='article-updated';
   const instant=Date.parse(a.updatedAt);
   if(Number.isFinite(instant)){
-    const time=document.createElement('time');time.dateTime=a.updatedAt;
-    time.textContent=articleDateTime.format(instant);
+    const time=document.createElement('time');time.dateTime=a.updatedAt;time.textContent=articleDateTime.format(instant);
     updated.append('最終更新 ',time);
   }else updated.textContent='最終更新 未記録';
   b.append(title,meta);
-  const details=document.createElement('div');details.className='article-list-details';details.append(badge,updated);
   b.onclick=()=>{cur=a.id;renderEditor();renderPreview();goEditor(false)};
+  const details=document.createElement('div');details.className='article-list-details';details.append(badge,updated);
   const controls=document.createElement('div');controls.className='article-list-controls';
   function action(label,description,disabled,handler){
    const button=document.createElement('button');button.type='button';button.textContent=label;
    button.setAttribute('aria-label',description+' '+title.textContent);button.disabled=disabled;
-   button.onclick=handler;controls.append(button);return button;
-  }
-  function saveListChange(message,remote){
-   if(!saveArticles()){document.getElementById('listActionStatus').textContent='この端末に保存できませんでした。';return}
-   renderList();document.getElementById('listActionStatus').textContent=message;
-   if(remote)document.dispatchEvent(new Event('barang:save-article'));
+   button.onclick=handler;controls.append(button);
   }
   for(const [step,label] of [[-1,'↑'],[1,'↓']]){
    action(label,step<0?'上へ移動':'下へ移動',!canPublish()||!visible[index+step],()=>{
@@ -428,28 +497,27 @@ function renderList(){
     [ordered[from],ordered[to]]=[ordered[to],ordered[from]];
     ordered.forEach((item,i)=>item.listOrder=i);
     saveListChange('表示順を変更しました。',ordered.some(item=>item.status==='published'||item.status==='scheduled'));
-    [...box.children].find(node=>node.dataset.row===a.id)?.querySelector('.article-list-controls button:not(:disabled)')?.focus({preventScroll:true});
    });
   }
-  if(a.status==='published'||a.status==='scheduled'){
-   action('非公開','非公開にする',!canPublish(),()=>{
-    if(!confirm('この記事を非公開にして下書きに戻しますか？'))return;
-    a.status='draft';
-    saveListChange('下書きに戻しました。仮サイトに反映しています…',true);
-   });
-  }
-  action('削除','削除する',!canDelete(),()=>{
-   if(!confirm('この記事を削除しますか？'))return;
-   const remote=a.status!=='draft'||!!a.slug||!!a.reviewToken;
-   arts=arts.filter(article=>article!==a);
-   if(cur===a.id)cur=arts[0]?.id;
-   saveListChange('記事を削除しました。',remote);
-  });
-  row.dataset.row=a.id;row.append(b,details,controls);box.append(row);
+  action('下書き','下書きにする',!canPublish()||a.status==='draft',()=>performListAction('draft',[a]));
+  action('公開','公開する',!canPublish()||a.status==='published',()=>performListAction('published',[a]));
+  action('複製','複製する',role==='photographer',()=>performListAction('duplicate',[a]));
+  action('削除','削除する',!canDelete(),()=>performListAction('delete',[a]));
+  row.append(checkbox,b,details,controls);box.append(row);
  }
  if(!box.children.length){const empty=document.createElement('p');empty.className='note';empty.textContent='該当する記事はありません。';box.append(empty)}
+ updateListSelection();
 }
-document.getElementById('listFilter').onchange=e=>{listFilter=e.target.value;renderList()};
+document.getElementById('listFilter').onchange=e=>{listFilter=e.target.value;selectedArticles.clear();renderList()};
+document.getElementById('selectArticles').onchange=e=>{
+ selectedArticles.clear();
+ if(e.target.checked)for(const article of visibleArticles())selectedArticles.add(article.id);
+ renderList();
+};
+document.getElementById('bulkArticleActions').onclick=e=>{
+ const button=e.target.closest('[data-bulk]');
+ if(button&&!button.disabled)performListAction(button.dataset.bulk,visibleArticles().filter(article=>selectedArticles.has(article.id)));
+};
 const articleBlockOpen=new WeakMap();
 function renderEditor(){
  const a=get();const ed=document.getElementById('editor');
@@ -466,10 +534,10 @@ function renderEditor(){
  </section>
  <div class="grid2"><div><label for="articleCategory">種類</label><select id="articleCategory" data-k="cat">
   ${Object.entries(catName).map(([k,v])=>`<option value="${k}" ${a.cat===k?'selected':''}>${v}</option>`).join('')}</select></div>
- <div><label for="articleDisplayDate">記事に表示する日付</label><input id="articleDisplayDate" type="date" data-k="date" value="${esc(a.date)}"><p class="note">一覧と記事に掲載する日付です。</p></div></div>
- <details class="drawer" id="reviewSchedule"><summary>予約投稿・状態</summary><div class="grid2"><div><label>状態</label><select data-k="status"><option value="draft" ${a.status==='draft'?'selected':''}>下書き</option><option value="review" ${a.status==='review'?'selected':''}>確認依頼</option><option value="scheduled" ${a.status==='scheduled'?'selected':''}>予約</option><option value="published" ${a.status==='published'?'selected':''}>公開</option></select></div>
- <div><label for="articlePublishAt">予約公開日時</label><input id="articlePublishAt" type="datetime-local" data-k="publishAt" value="${esc(a.publishAt||'')}"></div></div>
- <div class="schedule-actions"><button id="saveSchedBtn">予約投稿</button></div></details><details class="drawer" id="credDrawer"><summary>関係者クレジット <span class="cnt">（話し手＝インタビュー対象者／聞き手／撮影／文。何人でも追加できます）</span></summary>
+ <div><label for="articleDisplayDate">記事に表示する日付</label><input id="articleDisplayDate" type="date" data-k="date" value="${esc(a.date)}"></div></div>
+ <details class="drawer" id="reviewSchedule"><summary>予約投稿</summary>
+ <div><label for="articlePublishAt">予約公開日時</label><input id="articlePublishAt" type="datetime-local" data-k="publishAt" value="${esc(a.publishAt||'')}"></div>
+ <div class="schedule-actions"><button id="saveSchedBtn">予約する</button></div></details><details class="drawer" id="credDrawer"><summary>関係者クレジット <span class="cnt">（話し手＝インタビュー対象者／聞き手／撮影／文。何人でも追加できます）</span></summary>
  <div id="credits"></div>
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
  <button class="small" data-addcredit="subject">＋ 話し手（対象者）</button><button class="small" data-addcredit="interviewer">＋ 聞き手</button><button class="small" data-addcredit="photographer">＋ 撮影</button><button class="small" data-addcredit="writer">＋ 文</button>
@@ -479,7 +547,7 @@ function renderEditor(){
  <section class="article-front" id="articleCover"><label for="coverUrl">アイキャッチ</label><input id="coverUrl" data-k="thumb" value="${esc(String(a.thumb||'').startsWith('data:')?'（アップロード済み画像）':(a.thumb||''))}" placeholder="ファイル名／URL、または下のボタンでアップロード">
  <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap"><input type="file" id="thumbFile" accept="image/*" style="display:none"><button class="small primary" id="thumbUp">画像をアップロード</button><span class="note">横幅960pxに自動で縮小します</span></div>
  ${a.thumb?`<img src="${esc(a.thumb)}" alt="サムネイルのプレビュー" style="max-width:260px;border-radius:8px;margin-top:8px">`:''}
- </section><details class="drawer"><summary>一覧に出す概要</summary><label>概要（一覧・カルーセルに出る短い文）</label><textarea data-k="summary" rows="2">${esc(a.summary)}</textarea>
+ </section><details class="drawer"><summary>仮サイトの記事カードの紹介文（任意）</summary><label for="cardSummary">記事カードに載せる短い紹介文</label><p class="note">読者が記事を開く前に読む一文です。空欄なら本文の冒頭を表示します。</p><textarea id="cardSummary" data-k="summary" rows="2">${esc(a.summary)}</textarea>
  </details>
  <label id="bodyLabel">本文</label>
  <div class="toolbar">
@@ -544,9 +612,18 @@ function renderEditor(){
   btn.focus({preventScroll:true});window.scrollTo(0,y);
   save();
 }));
- if(b.type==='book'){const sb=document.createElement('div');sb.style.cssText='margin-top:10px;border-top:1px dashed #ddd;padding-top:10px';sb.innerHTML='<b style="font-size:13px">書籍検索（書籍名・著者名から探して選ぶと自動で反映）</b><div style="display:flex;gap:6px;margin-top:6px"><input class="bq" placeholder="例：書籍タイトル 著者名" style="flex:1"><button class="small primary bsearch">検索</button></div><div class="bresults" style="margin-top:8px"></div><p style="font-size:11px;color:#888;margin:6px 0 0">書籍は検索から選べます（公開書誌データ Open Library）。選ぶとタイトル・著者／出版社・表紙・ISBNが入り、Amazonと楽天のリンクが自動で作られます。書籍以外の商品は、Amazon／楽天／KindleのURLを下の欄に貼ればOKです。紹介する商品がなければ、このブロックは公開側に表示されません。</p>';row.appendChild(sb);
- const run=async()=>{const q=sb.querySelector('.bq').value.trim();const box=sb.querySelector('.bresults');if(!q){box.innerHTML='<span style="color:#b00">検索のことばを入れてください</span>';return}box.textContent='検索中…';try{const r=await fetch('https://openlibrary.org/search.json?q='+encodeURIComponent(q)+'&limit=8&fields=title,author_name,publisher,isbn,first_publish_year');const j=await r.json();const docs=(j.docs||[]).filter(d=>(d.isbn||[]).length);if(!docs.length){box.innerHTML='見つかりませんでした。ことばを変えるか、下の欄に手入力してください。 <a target="_blank" rel="noopener" href="https://www.amazon.co.jp/s?k='+encodeURIComponent(q)+'">Amazonで探す</a> / <a target="_blank" rel="noopener" href="https://books.rakuten.co.jp/search/?sitem='+encodeURIComponent(q)+'">楽天で探す</a>';return}box.innerHTML='';docs.forEach(d=>{const isbn=String((d.isbn||[]).find(x=>/^97[89]/.test(x))||d.isbn[0]||'').replace(/[^0-9Xx]/g,'');const item=document.createElement('div');item.style.cssText='display:flex;gap:10px;align-items:center;border:1px solid #e3e1d8;border-radius:10px;padding:8px;margin-top:6px;background:#fff';item.innerHTML=`<img src="https://covers.openlibrary.org/b/isbn/${isbn}-S.jpg" alt="" style="width:34px" onerror="this.remove()"><span style="flex:1;font-size:13px"><b>${esc(d.title||'')}</b><br>${esc((d.author_name||[]).join('、'))}／${esc((d.publisher||[])[0]||'')} ${d.first_publish_year?'（'+d.first_publish_year+'）':''}<br><span style="color:#888">ISBN: ${esc(isbn)}</span></span>`;const pick=document.createElement('button');pick.className='small primary';pick.textContent='この本を選ぶ';pick.addEventListener('click',()=>{b.title=d.title||'';b.meta=((d.author_name||[]).join('、'))+((d.publisher||[])[0]?'／'+d.publisher[0]:'');b.isbn=isbn;b.cover='https://covers.openlibrary.org/b/isbn/'+isbn+'-M.jpg';b.url=amazonUrl(b);b.url2=rakutenUrl(b);save();rerenderAt('#blocks > .extra-card:nth-child('+(a.blocks.indexOf(b)+1)+') [data-bk="title"]')});item.appendChild(pick);box.appendChild(item)})}catch(e){box.innerHTML='検索に接続できませんでした。下の欄への手入力か、<a target="_blank" rel="noopener" href="https://www.amazon.co.jp/s?k='+encodeURIComponent(q)+'">Amazon</a>／<a target="_blank" rel="noopener" href="https://books.rakuten.co.jp/search/?sitem='+encodeURIComponent(q)+'">楽天</a>で探してURLを貼ってください。'}};
- sb.querySelector('.bsearch').addEventListener('click',run);sb.querySelector('.bq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run()}})}
+ if(b.type==='book'){
+  const search=document.createElement('div');search.className='book-search';
+  search.innerHTML='<strong>書籍を別タブで探す</strong><p class="note">検索先で該当する本を選び、そのページのURLを上の欄に貼り付けてください。</p><label>書籍名・著者名 <input type="search" placeholder="検索する語句"></label><div class="book-links"></div>';
+  const text=search.querySelector('input');text.value=b.title||'';
+  const engines=[['Amazon','https://www.amazon.co.jp/s?k='],['楽天ブックス','https://books.rakuten.co.jp/search/?sitem='],['Google ブックス','https://www.google.co.jp/search?tbm=bks&q=']];
+  for(const [name,base] of engines){
+   const link=document.createElement('a');link.textContent=name+' ↗';link.target='_blank';link.rel='noopener noreferrer';
+   const update=()=>{link.href=base+encodeURIComponent(text.value.trim())};
+   text.addEventListener('input',update);update();search.querySelector('.book-links').append(link);
+  }
+  row.append(search);
+ }
  if(b.type==='image'||b.type==='video'){const up=document.createElement('div');up.style.cssText='margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap';const fi=document.createElement('input');fi.type='file';fi.accept=b.type==='image'?'image/*':'video/mp4,video/webm';fi.style.display='none';const btn=document.createElement('button');btn.className='small primary';btn.type='button';btn.textContent=b.type==='image'?'画像をアップロード':'動画をアップロード';const note=document.createElement('span');note.className='note';note.textContent=b.type==='image'?'横幅1400pxに自動で縮小します':'目安2MBまで（ブラウザ保存の上限）。それ以上はYouTubeか、GitHub直結後の置き場へ';btn.addEventListener('click',()=>fi.click());fi.addEventListener('change',async()=>{const f=fi.files[0];if(!f)return;try{if(b.type==='image'){b.url=await readImageFile(f,1400)}else{if(f.size>2*1024*1024){alert('動画が2MBを超えています。ブラウザ保存の上限のため、大きい動画はYouTubeか、GitHub直結後の置き場を使ってください。');return}b.url=await readRawFile(f)}save();rerenderAt('#blocks > .extra-card:nth-child('+(a.blocks.indexOf(b)+1)+') [data-bk="title"]')}catch(e){alert('読み込めませんでした')}});up.appendChild(fi);up.appendChild(btn);up.appendChild(note);row.appendChild(up);
  if(b.url&&b.type==='image')row.insertAdjacentHTML('beforeend','<img src="'+esc(b.url)+'" alt="" style="max-width:220px;border-radius:8px;margin-top:8px">');
  if(b.url&&b.type==='video')row.insertAdjacentHTML('beforeend','<video src="'+esc(b.url)+'" controls preload="metadata" style="max-width:260px;border-radius:8px;margin-top:8px"></video>')}
@@ -642,7 +719,7 @@ function renderEditor(){
  renderSpeakers();
 
  ed.querySelector('#hrBtn').onclick=()=>{document.execCommand('insertHorizontalRule');a.body=body.innerHTML;save()};
- ed.querySelector('#dupBtn').onclick=()=>{const c={...a,credits:(a.credits||[]).map(x=>({...x})),blocks:JSON.parse(JSON.stringify(a.blocks||[])),related:[...(a.related||[])],id:uid(),title:a.title+'（コピー）',status:'draft'};delete c.reviewToken;delete c.previewToken;delete c.previewIssuedAt;arts.unshift(c);cur=c.id;save();renderEditor()};
+ ed.querySelector('#dupBtn').onclick=()=>{const copy=duplicateArticle(a);arts.unshift(copy);cur=copy.id;save();renderEditor()};
  ed.querySelector('#delBtn').onclick=()=>{if(confirm('この記事を削除しますか？')){arts=arts.filter(x=>x.id!==a.id);cur=arts[0]?.id;save();renderEditor()}};
  let reviewLink='';
  const issue=ed.querySelector('#issueBtn'),copy=ed.querySelector('#copyBtn');
@@ -674,7 +751,7 @@ function renderEditor(){
    try{await navigator.clipboard.writeText(reviewLink);notice.textContent='確認URLをコピーしました。'}
    catch(e){ed.querySelector('#pvUrl').select();notice.textContent='上の入力欄からURLをコピーしてください。'}
  };
- const _bl=ed.querySelector('#backListBtn');if(_bl)_bl.onclick=()=>{showArticleView('articleList','listHeading')};
+ const _bl=ed.querySelector('#backListBtn');if(_bl)_bl.onclick=()=>{renderList();showArticleView('articleList','listHeading')};
  const _tp=ed.querySelector('#toPreviewBtn');if(_tp)_tp.onclick=()=>{{renderPreview();showArticleView('articlePreview','previewHeading')}};
  function _afterSave(label){const m2=document.querySelector('#saveMsg');if(m2){const d=new Date();m2.textContent='この端末に保存しました（'+label+'） '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}}
 
@@ -690,8 +767,6 @@ function _ghAuto(){
  const _bs=ed.querySelector('#saveSchedBtn');if(_bs){_bs.onclick=()=>_doSave('scheduled');if(!canPublish()){_bs.disabled=true;_bs.style.opacity=.5}}
  const _bp=ed.querySelector('#savePubBtn');if(_bp){_bp.onclick=()=>{if(!a.title.trim()){ed.querySelector('#articleTitle').focus();ed.querySelector('#saveMsg').textContent='タイトルを入力してください。';return}if(arts.some(record=>record.id!==a.id&&(record.slug||autoSlug(record))===(a.slug||autoSlug(a)))){ed.querySelector('#slugInput').focus();ed.querySelector('#saveMsg').textContent='同じパーマリンクの記事があります。変更してください。';return}if(confirm('この記事を仮サイトに公開しますか？'))_doSave('published')};if(!canPublish()){_bp.disabled=true;_bp.style.opacity=.5}}
  // role enforcement (prototype)
- const stSel=ed.querySelector('[data-k="status"]');
- if(!canPublish()&&stSel){[...stSel.options].forEach(o=>{if(o.value==='published')o.disabled=true});if(a.status==='published'){stSel.disabled=true}}
  if(!canPreviewUrl()){const ib=ed.querySelector('#issueBtn');if(ib){ib.disabled=true;ib.textContent='確認用URLは編集者以上が発行できます（ライターは依頼してください）';ib.style.opacity=.6}['#copyBtn','#reissueBtn','#revokeBtn'].forEach(s=>{const b=ed.querySelector(s);if(b)b.disabled=true})}
  if(role==='photographer'||(role==='writer'&&a.status==='published')){if(_bd)_bd.disabled=true}
  if(!canDelete()){const db=ed.querySelector('#delBtn');if(db){db.disabled=true;db.style.opacity=.5}}
