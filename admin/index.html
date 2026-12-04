@@ -177,7 +177,7 @@ function sync(manual){
   FILES.forEach(function(f){
     var url='../'+f[0];
     fetch(url,{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
-      if(j){var local=lsGet(f[1]); if(local&&hashStr(local)!==lsGet('ghSyncHash_'+f[2]))return; var text=JSON.stringify(j);try{var d=JSON.parse(text);if(f[3](d)){lsSet(f[1],text);lsSet('ghSyncHash_'+f[2],hashStr(text));lsSet('ghBase_'+f[2],hashStr(text))}}catch(e){}}
+      if(j){var local=lsGet(f[1]); if(f[2]==='glacier-articles'&&local)return; if(local&&hashStr(local)!==lsGet('ghSyncHash_'+f[2]))return; var text=JSON.stringify(j);try{var d=JSON.parse(text);if(f[3](d)){lsSet(f[1],text);lsSet('ghSyncHash_'+f[2],hashStr(text));lsSet('ghBase_'+f[2],hashStr(text))}}catch(e){}}
     }).catch(function(){}).then(function(){done++;if(done===FILES.length){counts();if(manual)msg('同期しました')}});
   });
 }
