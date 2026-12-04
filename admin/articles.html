@@ -271,7 +271,7 @@ body:has(#editor:not([hidden]))>.article-nav{max-width:1200px}
 @media(max-width:680px){.article-list-row>.article-select{align-self:flex-start;margin:18px 8px 0 6px}.article-list-details{padding-left:34px}.article-list-controls{max-width:none}}
 </style><script src="./article-format.js"></script>
 <script src="./book-picker.js"></script>
-<style id="bookPickerStyle">.book-query{display:flex;gap:10px;align-items:end;max-width:600px}.book-query label{flex:1}.book-query input{margin-top:5px}.book-candidates{display:grid;gap:10px}.book-candidate{padding:12px;border:1px solid #dce3dc;border-radius:8px}.book-candidate button{margin:6px 6px 0 0}.book-search+label{margin-top:20px}</style></head><body data-admin-page="articles">
+<style id="bookPickerStyle">.book-query{display:flex;gap:10px;align-items:end;max-width:600px}.book-query label{flex:1}.book-query input{margin-top:5px}.book-candidates{display:grid;gap:10px}.book-candidate{padding:12px;border:1px solid #dce3dc;border-radius:8px}.book-candidate button{margin:6px 6px 0 0}.book-search+label{margin-top:20px}</style><style>.date-override{display:flex;gap:10px;align-items:center;max-width:480px}.date-override button{white-space:nowrap}.article-end-credits{margin-top:28px;padding-top:12px;border-top:1px solid #e3e8e3;text-align:right;color:#49594f;font-size:14px}</style></head><body data-admin-page="articles">
 <div id="site-gate" style="position:fixed;inset:0;z-index:99999;background:#14201a;display:flex;align-items:center;justify-content:center;padding:20px;">
   <div style="background:#fff;border-radius:14px;padding:28px 24px;max-width:340px;width:100%;text-align:center;font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans','Noto Sans JP',sans-serif;">
     <div style="font-size:16px;font-weight:800;margin-bottom:8px;">確認用ページ</div>
@@ -378,7 +378,7 @@ const memStore={};function safeGet(k){try{return localStorage.getItem(k)}catch(e
 let saveFailed=false;function safeSet(k,v){try{localStorage.setItem(k,v);saveFailed=false;return true}catch(e){memStore[k]=v;if(!saveFailed){saveFailed=true;setTimeout(()=>alert('保存容量を超えたため、この端末に保存できていません。JSON書き出しでバックアップを取り、不要な画像・動画を減らしてください。'),50)}return false}}
 let arts;try{arts=JSON.parse(safeGet(KEY))||defaults()}catch(e){arts=defaults()}
 arts.forEach(a=>{if(!Array.isArray(a.credits)){a.credits=a.person?[{role:'subject',name:a.person}]:[]}delete a.person;if(!Array.isArray(a.blocks))a.blocks=[]});
-function creditsText(a){return (a.credits||[]).filter(c=>c.name).map(c=>(roleName[c.role]||c.role)+'：'+c.name).filter(Boolean).join(' ／ ')}
+function creditsText(a){return articleCreditsText(a.credits)}
 let cur=arts[0]?.id;let listFilter='all';
 let role=safeGet('companySiteRole')||'admin';
 const roleSel=document.getElementById('roleSel');if(roleSel){roleSel.value=role;roleSel.addEventListener('change',()=>{role=roleSel.value;safeSet('companySiteRole',role);renderEditor();alert('権限を「'+roleSel.options[roleSel.selectedIndex].text+'」に切り替えました（試作用）')})}
@@ -446,7 +446,7 @@ function visibleArticles(){
 }
 function duplicateArticle(article){
  const copy=JSON.parse(JSON.stringify(article));
- Object.assign(copy,{id:uid(),title:(article.title||'（無題）')+'（コピー）',status:'draft',slug:'',publishAt:''});
+ Object.assign(copy,{id:uid(),title:(article.title||'（無題）')+'（コピー）',status:'draft',slug:'',publishAt:'',date:''});
  for(const key of ['listOrder','updatedAt','publishedAt','reviewToken','previewToken','previewIssuedAt'])delete copy[key];
  return copy;
 }
@@ -572,7 +572,7 @@ function renderEditor(){
  </section>
  <div class="grid2"><div><label for="articleCategory">種類</label><select id="articleCategory" data-k="cat">
   ${Object.entries(catName).map(([k,v])=>`<option value="${k}" ${a.cat===k?'selected':''}>${v}</option>`).join('')}</select></div>
- <div><label for="articleDisplayDate">記事に表示する日付</label><input id="articleDisplayDate" type="date" data-k="date" value="${esc(a.date)}"><p class="note">指定しない場合は公開日または予約日を表示します。</p></div></div>
+ <div><label for="articleDisplayDate">記事に表示する日付</label><div class="date-override"><input id="articleDisplayDate" type="date" data-k="date" value="${esc(a.date)}"><button id="clearArticleDate" type="button" class="small" ${a.date?"":"hidden"}>指定を解除</button></div><p class="note">指定しない場合は公開日または予約日を表示します。</p></div></div>
  <details class="drawer" id="reviewSchedule"><summary>予約投稿</summary>
  <div><label for="articlePublishAt">予約公開日時</label><input id="articlePublishAt" type="datetime-local" data-k="publishAt" value="${esc(a.publishAt||'')}"></div>
  <div class="schedule-actions"><button id="saveSchedBtn">予約する</button></div></details><details class="drawer" id="credDrawer"><summary>関係者クレジット <span class="cnt">（話し手＝インタビュー対象者／聞き手／撮影／文。何人でも追加できます）</span></summary>
@@ -580,7 +580,7 @@ function renderEditor(){
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
  <button class="small" data-addcredit="subject">＋ 話し手（対象者）</button><button class="small" data-addcredit="interviewer">＋ 聞き手</button><button class="small" data-addcredit="photographer">＋ 撮影</button><button class="small" data-addcredit="writer">＋ 文</button>
  </div>
- <p class="note">ここで入れた人は、本文の「話者」チップに出ます。</p>
+ <p class="note">入力したクレジットは記事の末尾に表示されます。</p>
  </details>
  <section class="article-front" id="articleCover"><label for="coverUrl">アイキャッチ</label><input id="coverUrl" data-k="thumb" value="${esc(String(a.thumb||'').startsWith('data:')?'（アップロード済み画像）':(a.thumb||''))}" placeholder="ファイル名／URL、または下のボタンでアップロード">
  <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap"><input type="file" id="thumbFile" accept="image/*" style="display:none"><button class="small primary" id="thumbUp">画像をアップロード</button><span class="note">横幅960pxに自動で縮小します</span></div>
@@ -597,7 +597,7 @@ function renderEditor(){
   </span><input type="color" id="customColor" value="#b03060" title="自由な色を選ぶ" style="width:34px;height:28px;padding:1px;vertical-align:middle">
   <button id="colorApply">選んだ色にする</button><button id="colorClear">色を戻す</button>
  </details>
- <div id="speakerArea" class="speaker-area" hidden><span>話者</span><div id="speakerColors"></div><p id="speakerHint" class="note" role="status">本文の文字を選んでから、話者名を押してください。</p></div>
+ <p id="speakerArea" class="note" hidden>行頭に話者名を書き、空白か「：」を入れると、プレビューと記事の名前に色が付きます。</p>
  <div id="body" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="bodyLabel">${a.body||''}</div>
  <div class="actions"><div class="draft-actions"><button id="saveDraftBtn">下書き保存</button><button id="toPreviewBtn">プレビュー</button></div><button id="savePubBtn" class="primary">仮サイトに公開</button></div>
  <p id="saveMsg" role="status"></p>
@@ -629,10 +629,13 @@ function renderEditor(){
  <p class="note" id="reviewLinkStatus" role="status"></p>
  </details>`;
  ed.querySelectorAll('[data-k]').forEach(inp=>inp.addEventListener('input',e=>{const k=e.target.dataset.k;if(k==='thumb'&&String(a.thumb||'').startsWith('data:'))return;a[k]=e.target.value;if(k==='status'&&e.target.value==='published'&&a.previewToken){const old='../preview/'+encodeURIComponent(a.previewToken)+'.html';delete a.previewToken;delete a.previewIssuedAt;save();renderEditor();alert('公開にしたので、確認用URLは自動で取り消しました。\n公開側に置いた確認用ファイルも消してください：\n'+old);return}save()}));
+ const date=ed.querySelector('#articleDisplayDate'),clearDate=ed.querySelector('#clearArticleDate');
+ date.addEventListener('input',()=>{clearDate.hidden=!date.value});
+ clearDate.onclick=()=>{date.value='';date.dispatchEvent(new Event('input'));date.focus()};
  const tf=ed.querySelector('#thumbFile');ed.querySelector('#thumbUp').addEventListener('click',()=>tf.click());tf.addEventListener('change',async()=>{const f=tf.files[0];if(!f)return;try{a.thumb=await readImageFile(f,960);save();renderEditor();renderPreview();if(storageWarn())alert('保存しました。ただブラウザ内の保存容量が残り少なめです。大きな画像はURL指定か、GitHub直結後のアップロードが安全です。')}catch(e){alert('読み込めませんでした。別の画像で試してください。')}});
  const credBox=ed.querySelector('#credits');
  const rerenderAt=id=>{const y=window.scrollY;renderEditor();document.querySelector(id)?.focus({preventScroll:true});window.scrollTo(0,y)};
- (a.credits||[]).forEach((c,ci)=>{const color=c.color||palette[(ci+1)%palette.length];const row=document.createElement('div');row.className='credit-row';row.innerHTML=`<select data-cr="role">${Object.entries(roleName).map(([k,v])=>`<option value="${k}" ${c.role===k?'selected':''}>${v}</option>`).join('')}</select><input data-cr="name" value="${esc(c.name)}" placeholder="名前"><input type="color" data-cr="color" value="${esc(color)}" title="この人の色（話者の色）" style="width:40px;height:34px;padding:1px"><div class="credit-actions"><button type="button" class="small" data-cr="up" aria-label="上に移動" ${ci===0?"disabled":""}>↑</button><button type="button" class="small" data-cr="down" aria-label="下に移動" ${ci===a.credits.length-1?"disabled":""}>↓</button><button type="button" class="small danger" data-cr="del">削除</button></div>`;row.querySelector('[data-cr="role"]').addEventListener('input',e=>{c.role=e.target.value;save();renderSpeakers()});row.querySelector('[data-cr="name"]').addEventListener('input',e=>{c.name=e.target.value;save();renderSpeakers()});row.querySelector('[data-cr="color"]').addEventListener('input',e=>{c.color=e.target.value;save();renderSpeakers()});row.querySelector('[data-cr="del"]').addEventListener('click',()=>{a.credits.splice(ci,1);save();rerenderAt('#credDrawer summary')});for(const [direction,step] of [['up',-1],['down',1]])row.querySelector('[data-cr="'+direction+'"]').onclick=()=>{const target=ci+step;if(target<0||target>=a.credits.length)return;[a.credits[ci],a.credits[target]]=[a.credits[target],a.credits[ci]];save();rerenderAt('#credits .credit-row:nth-child('+(target+1)+') [data-cr="name"]')};credBox.appendChild(row)});
+ (a.credits||[]).forEach((c,ci)=>{const color=c.color||palette[(ci+1)%palette.length];const row=document.createElement('div');row.className='credit-row';row.innerHTML=`<select data-cr="role">${Object.entries(roleName).map(([k,v])=>`<option value="${k}" ${c.role===k?'selected':''}>${v}</option>`).join('')}</select><input data-cr="name" value="${esc(c.name)}" placeholder="名前"><input type="color" data-cr="color" value="${esc(color)}" title="この人の色（話者の色）" style="width:40px;height:34px;padding:1px"><div class="credit-actions"><button type="button" class="small" data-cr="up" aria-label="上に移動" ${ci===0?"disabled":""}>↑</button><button type="button" class="small" data-cr="down" aria-label="下に移動" ${ci===a.credits.length-1?"disabled":""}>↓</button><button type="button" class="small danger" data-cr="del">削除</button></div>`;row.querySelector('[data-cr="role"]').addEventListener('input',e=>{c.role=e.target.value;save()});row.querySelector('[data-cr="name"]').addEventListener('input',e=>{c.name=e.target.value;save()});row.querySelector('[data-cr="color"]').addEventListener('input',e=>{c.color=e.target.value;save()});row.querySelector('[data-cr="del"]').addEventListener('click',()=>{a.credits.splice(ci,1);save();rerenderAt('#credDrawer summary')});for(const [direction,step] of [['up',-1],['down',1]])row.querySelector('[data-cr="'+direction+'"]').onclick=()=>{const target=ci+step;if(target<0||target>=a.credits.length)return;[a.credits[ci],a.credits[target]]=[a.credits[target],a.credits[ci]];save();rerenderAt('#credits .credit-row:nth-child('+(target+1)+') [data-cr="name"]')};credBox.appendChild(row)});
  ed.querySelectorAll('[data-addcredit]').forEach(b=>b.addEventListener('click',()=>{a.credits=a.credits||[];a.credits.push({role:b.dataset.addcredit,name:''});save();rerenderAt('#credits .credit-row:last-child [data-cr="name"]')}));
  const blockBox=ed.querySelector('#blocks');const openBlocks=articleBlockOpen;const blockFields={image:[['title','名前／見出し'],['url','画像URL・ファイル名'],['meta','alt（画像の説明・SEO用）'],['caption','キャプション']],video:[['title','見出し'],['url','動画URL（MP4／WebM）'],['url2','ポスター画像URL（任意）'],['caption','キャプション']],youtube:[['title','動画タイトル'],['url','YouTubeのURL']],book:[['title','商品名・書籍名'],['meta','著者・出版社'],['isbn','ISBN'],['url2','楽天のURL'],['url','AmazonのURL'],['url3','KindleのURL'],['caption','紹介文（任意）']],event:[['title','イベント名'],['meta','日時｜会場'],['url','詳細・チケットのURL'],['caption','補足（任意）']]};
  (a.blocks||[]).forEach((b,bi)=>{const card=document.createElement('details');card.className='extra-card';card.open=openBlocks.get(b)??true;card.ontoggle=()=>openBlocks.set(b,card.open);const summary=document.createElement('summary');summary.textContent=blockName[b.type]||b.type;const row=document.createElement('div');row.innerHTML=`<div style="display:flex;gap:6px;align-items:center"><b style="flex:1;font-size:13px">${blockName[b.type]||b.type}</b><button class="small" data-ba="up">↑</button><button class="small" data-ba="down">↓</button><button class="small danger" data-ba="del">削除</button></div>`+(blockFields[b.type]||[]).map(([k,lab])=>`<label>${lab}</label><input data-bk="${k}" value="${esc(b[k]||'')}">`).join('');row.querySelectorAll('[data-bk]').forEach(inp=>inp.addEventListener('input',e=>{b[e.target.dataset.bk]=e.target.value;save()}));row.querySelectorAll('[data-ba]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -651,10 +654,12 @@ function renderEditor(){
 }));
  if(b.type==='book'){
   const search=document.createElement('div');search.className='book-search';row.prepend(search);
+  const note=document.createElement('p');note.className='note';note.textContent='空欄の項目があっても公開できます。紹介文は必要なときに入力してください。';row.insertBefore(note,search.nextSibling);
   window.attachBookPicker(search,b,record=>{
-   b.title=record.title;b.meta=[record.author,record.publisher].filter(Boolean).join(' ／ ');b.isbn=record.isbn;
-   b.url=amazonUrl(b);b.url2=rakutenUrl(b);b.url3='';
-   b.cover='';
+   b.title=record.title;
+   if(!record.manual){b.meta=[record.author,record.publisher].filter(Boolean).join(' ／ ');b.isbn=record.isbn;b.url3='';b.cover=''}
+   const query=record.manual?{title:record.title}:b;
+   b.url=amazonUrl(query);b.url2=rakutenUrl(query);
    for(const field of row.querySelectorAll('[data-bk]'))field.value=b[field.dataset.bk]||'';
    purchases();
    save();
@@ -726,7 +731,7 @@ function renderEditor(){
    selectionRange=selection.rangeCount&&body.contains(selection.getRangeAt(0).commonAncestorContainer)?selection.getRangeAt(0).cloneRange():null;
  });
  toolbar.addEventListener("mousedown",event=>{if(event.target.closest("button")&&!event.target.closest("details"))event.preventDefault()});
- function showCredits(){body.after(credits);credits.open=a.cat==="interview";renderSpeakers()}
+ function showCredits(){body.after(credits);credits.open=a.cat==="interview";ed.querySelector("#speakerArea").hidden=a.cat!=="interview"}
  kind.addEventListener("change",showCredits);showCredits();
  for(const group of ed.querySelectorAll("details")){const title=group.querySelector("summary")?.textContent;if(openGroups.has(title))group.toggleAttribute("open",openGroups.get(title))}
  const picker=ed.querySelector("#bodyPhotoFile");let photoRange;
@@ -741,38 +746,6 @@ function renderEditor(){
  let customC=ed.querySelector('#customColor').value;ed.querySelector('#customColor').addEventListener('input',e=>{customC=e.target.value});
  ed.querySelector('#colorApply').addEventListener('mousedown',e=>e.preventDefault());ed.querySelector('#colorApply').addEventListener('click',()=>applyColor(customC));
  ed.querySelector('#colorClear').addEventListener('mousedown',e=>e.preventDefault());ed.querySelector('#colorClear').addEventListener('click',()=>{body.focus();document.execCommand('removeFormat',false,null);a.body=body.innerHTML;save();renderPreview()});
- function renderSpeakers(){
-   const sc=ed.querySelector('#speakerColors');
-   sc.replaceChildren();
-   const speakers=(a.credits||[]).filter(person=>person.name?.trim()&&['subject','interviewer','writer'].includes(person.role));
-   for(const person of speakers){
-     const chip=document.createElement('button');
-     chip.type='button';chip.textContent=person.name;
-     const color=person.color||palette[((a.credits||[]).indexOf(person)+1)%palette.length];
-     chip.style.color=color;
-     chip.addEventListener('mousedown',event=>event.preventDefault());
-     chip.onclick=()=>{
-       if(body.contentEditable==='false')return;
-       const selection=getSelection();
-       const current=selection.rangeCount?selection.getRangeAt(0):null;
-       const range=current&&body.contains(current.commonAncestorContainer)?current:selectionRange;
-       if(!range||!body.contains(range.commonAncestorContainer)||range.collapsed){
-         ed.querySelector('#speakerHint').textContent='本文の色を付けたい文字を選んでから、話者名を押します。';
-         return;
-       }
-       body.focus();selection.removeAllRanges();selection.addRange(range);
-       document.execCommand('styleWithCSS',false,true);
-       document.execCommand('foreColor',false,color);
-       a.body=body.innerHTML;save();
-       ed.querySelector('#speakerHint').textContent=person.name+'の色を反映しました。';
-     };
-     sc.append(chip);
-   }
-   ed.querySelector('#speakerArea').hidden=a.cat!=='interview'&&!speakers.length;
-   ed.querySelector('#speakerHint').textContent=speakers.length?'本文の文字を選んでから、話者名を押してください。':'下の「関係者クレジット」に名前を追加すると、ここで話者を選べます。';
- }
- renderSpeakers();
-
  ed.querySelector('#hrBtn').onclick=()=>{document.execCommand('insertHorizontalRule');a.body=body.innerHTML;save()};
  ed.querySelector('#dupBtn').onclick=()=>{const copy=duplicateArticle(a);arts.unshift(copy);cur=copy.id;if(history.state?.key===articleHistoryKey&&history.state.view==='edit')history.replaceState({...history.state,id:cur},'');save();renderEditor()};
  ed.querySelector('#delBtn').onclick=()=>{if(confirm('この記事を削除しますか？')){arts=arts.filter(x=>x.id!==a.id);cur=arts[0]?.id;save();renderEditor()}};
@@ -786,7 +759,7 @@ function renderEditor(){
    if(!a.title.trim()){notice.textContent='上のタイトル欄にタイトルを入れてから、確認URLを作ってください。';return}
    issue.disabled=true;
    try{
-     const snapshot={title:a.title,date:articleDisplayDate(a),body:a.body,thumb:a.thumb,credits:creditsText(a),blocks:a.blocks};
+     const snapshot={title:a.title,date:articleDisplayDate(a),body:a.body,thumb:a.thumb,credits:creditsText(a),speakers:a.cat==="interview"?a.credits:[],blocks:a.blocks};
      const raw=new TextEncoder().encode(JSON.stringify(snapshot));
      if(raw.length>100000)throw new Error('この記事は写真などを含めるとURLに収まりません。画面内のプレビューで確認できます。');
      const packed=new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'));
@@ -831,15 +804,16 @@ function _ghAuto(){
 function renderPreview(){
  const a=get();const pv=document.getElementById('preview');if(!a){pv.innerHTML='';return}
  pv.innerHTML=`<span class="badge ${a.cat}">${catName[a.cat]}</span> <span class="meta">${esc(articleDisplayDate(a))} ${a.status==='draft'?'・下書き':a.status==='scheduled'?('・予約 '+(a.publishAt?esc(a.publishAt.replace('T',' ')):'')):''}</span>
- <h1>${esc(a.title||'（無題）')}</h1>${creditsText(a)?`<p class="meta">${esc(creditsText(a))}</p>`:''}
+ <h1>${esc(a.title||'（無題）')}</h1>
  ${a.thumb?`<img src="${esc(a.thumb)}" alt="サムネイル" style="width:100%;border-radius:10px">`:`<div class="frame">サムネイル<br>推奨 960 × 540</div>`}
- ${(a.keyPoints||'').split('\n').filter(Boolean).length?`<div style="border:1px solid #d9d7cd;border-radius:10px;padding:10px 14px"><b>要点</b><ul>${(a.keyPoints||'').split('\n').filter(Boolean).map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>`:''}<hr><div class="content">${a.body||''}</div><div>${blocksHtml(a)}</div><div>${relatedHtml(a)}</div>`;
+ ${(a.keyPoints||'').split('\n').filter(Boolean).length?`<div style="border:1px solid #d9d7cd;border-radius:10px;padding:10px 14px"><b>要点</b><ul>${(a.keyPoints||'').split('\n').filter(Boolean).map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>`:''}<hr><div class="content">${a.body||''}</div><div>${blocksHtml(a)}</div><div>${relatedHtml(a)}</div>${creditsText(a)?`<footer class="article-end-credits">${esc(creditsText(a))}</footer>`:''}`;
+ if(a.cat==="interview")colorArticleSpeakers(pv.querySelector(".content"),a.credits);
 }
 document.getElementById('newBtn').onclick=()=>{if(role==='photographer'){alert('今の権限は「撮影」なので、新規記事は作れません。上の権限を管理者／編集者／ライターに切り替えてください。');return}const a=blank();arts.unshift(a);cur=a.id;save();renderEditor();goEditor(true)};
 document.getElementById('newEventBtn').onclick=()=>{document.querySelector('.article-tools').open=false;if(role==='photographer'){alert('今の権限は「撮影」なので、新規記事は作れません。');return}const a=blank();a.cat='event';a.title='イベント名';a.body='<p>イベントのご案内です。詳細は下記のイベント情報をご覧ください。</p>';a.blocks=[{type:'event',title:'イベント名',meta:'2026年○月○日（○）00:00〜｜会場名',url:'',url2:'',caption:'出演：／料金：'}];arts.unshift(a);cur=a.id;save();renderEditor();goEditor(true);alert('イベントお知らせの雛形を作りました。タイトル・日時・会場・出演者を入れてください。大きなイベントでLPが要るときは、その都度別に作ります。')};
 function download(n,t,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type}));a.download=n;a.click()}
 document.getElementById('exportJson').onclick=()=>download('articles.json',JSON.stringify(arts,null,2),'application/json');
-document.getElementById('exportHtml').onclick=()=>{const pub=arts.filter(a=>a.status==='published');download('news-updated.html','<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>お知らせ</title>'+pub.map(a=>'<script type="application/ld+json">'+JSON.stringify(jsonLd(a))+'<\/script>').join('')+'</head><body style="font-family:sans-serif;max-width:800px;margin:20px auto;padding:0 16px">'+pub.map(a=>`<article><p>${esc(a.date)}｜${catName[a.cat]}｜${esc(articleUrl(a))}</p><h2>${esc(a.title)}</h2><p>${esc(creditsText(a))}</p>${keyPointsHtml(a)}${a.body}${blocksHtml(a)}${relatedHtml(a)}</article><hr>`).join('')+'</body></html>','text/html')};
+document.getElementById('exportHtml').onclick=()=>{const pub=arts.filter(a=>a.status==='published');download('news-updated.html','<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>お知らせ</title>'+pub.map(a=>'<script type="application/ld+json">'+JSON.stringify(jsonLd(a))+'<\/script>').join('')+'</head><body style="font-family:sans-serif;max-width:800px;margin:20px auto;padding:0 16px">'+pub.map(a=>`<article><p>${esc(a.date)}｜${catName[a.cat]}｜${esc(articleUrl(a))}</p><h2>${esc(a.title)}</h2>${keyPointsHtml(a)}${a.body}${blocksHtml(a)}${relatedHtml(a)}${creditsText(a)?`<p>${esc(creditsText(a))}</p>`:""}</article><hr>`).join('')+'</body></html>','text/html')};
 renderList();renderEditor();renderPreview();
 if(history.state?.key===articleHistoryKey)restoreArticleEntry(history.state);
 else history.replaceState(listHistory(),'');

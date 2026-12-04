@@ -30,11 +30,12 @@
   document.title=data.title+'｜確認用';
   article.querySelector('h1').textContent=data.title;
   article.querySelector('time').textContent=data.date||'';
-  document.getElementById('reviewCredits').textContent=data.credits||'';
+  const credits=document.getElementById('reviewCredits');credits.textContent=data.credits||'';credits.hidden=!credits.textContent;
   document.getElementById('reviewSummary').textContent=data.summary||'';
   const thumb=safeUrl(data.thumb,true);if(thumb){const img=document.createElement('img');img.src=thumb;img.alt='';body.before(img)}
   const template=document.createElement('template');template.innerHTML=String(data.body||'');
   for(const node of template.content.childNodes)copy(node,body);
+  if(Array.isArray(data.speakers))colorArticleSpeakers(body,data.speakers);
   if(Array.isArray(data.blocks))for(const block of data.blocks){
    if(!block||!['image','video','youtube','book','event'].includes(block.type))continue;
    const part=document.createElement('section');
@@ -43,7 +44,7 @@
    if(photo){const img=document.createElement('img');img.src=photo;img.alt=block.type==='image'?block.meta||'':'';part.append(img)}
    for(const line of [block.type==='image'?'':block.meta,block.caption]){if(line){const text=document.createElement('p');text.textContent=line;part.append(text)}}
    if(block.type!=='image')for(const raw of [block.url,block.url2,block.url3]){const href=safeUrl(raw);if(href){const link=document.createElement('a');link.href=href;link.textContent='参照リンク';link.rel='noopener noreferrer';part.append(link,' ')}}
-   if(part.childNodes.length>1)body.append(part);
+   if(part.childNodes.length>1||(block.type==="book"&&block.title))body.append(part);
   }
   status.hidden=true;article.hidden=false;
  }catch(e){status.textContent='確認用の記事を開けません。リンクが途中で切れていないかご確認ください。'}
