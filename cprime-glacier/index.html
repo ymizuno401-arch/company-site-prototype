@@ -430,7 +430,7 @@ html.js-reveal .reveal.in{opacity:1;transform:translateY(0);transition-property:
   font-size:.875rem;
 }
 </style>
-<script src="../admin/article-format.js"></script>
+<script src="../admin/article-format.js?v=speakers-2"></script>
 </head>
 <body>
 <div id="site-gate" style="position:fixed;inset:0;z-index:99999;background:#14201a;display:flex;align-items:center;justify-content:center;padding:20px;">
@@ -877,11 +877,11 @@ function articleBody(container,article){
 var dialog = document.getElementById('newsDetail');
 function showNews(article){
   dialog.querySelector('.review-notice').hidden=!article.review;
-  const credits=dialog.querySelector('.article-end-credits');credits.textContent=articleCreditsText(article.credits);credits.hidden=!credits.textContent;
+  const credits=dialog.querySelector('.article-end-credits');credits.textContent=typeof articleCreditsText==='function'?articleCreditsText(article.credits):'';credits.hidden=!credits.textContent;
   dialog.querySelector('h2').textContent = article.title;
   dialog.querySelector('time').textContent = article.date;
   articleBody(dialog.querySelector('.news-detail-body'),article);
-  if(article.cat==='interview')colorArticleSpeakers(dialog.querySelector('.news-detail-body'),article.credits);
+  if(article.cat==='interview'&&typeof colorArticleSpeakers==='function')colorArticleSpeakers(dialog.querySelector('.news-detail-body'),article.credits);
   if(Array.isArray(article.blocks)){
     const content=dialog.querySelector('.news-detail-body');
     for(const block of article.blocks){

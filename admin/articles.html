@@ -269,7 +269,7 @@ body:has(#editor:not([hidden]))>.article-nav{max-width:1200px}
 .book-search{margin-top:18px;padding-top:14px;border-top:1px solid #e3e7e2}
 .book-links a{font-size:14px;color:#185238;padding:7px 9px;text-underline-offset:4px}
 @media(max-width:680px){.article-list-row>.article-select{align-self:flex-start;margin:18px 8px 0 6px}.article-list-details{padding-left:34px}.article-list-controls{max-width:none}}
-</style><script src="./article-format.js"></script>
+</style><script src="./article-format.js?v=speakers-2"></script>
 <script src="./book-picker.js"></script>
 <style id="bookPickerStyle">.book-query{display:flex;gap:10px;align-items:end;max-width:600px}.book-query label{flex:1}.book-query input{margin-top:5px}.book-candidates{display:grid;gap:10px}.book-candidate{padding:12px;border:1px solid #dce3dc;border-radius:8px}.book-candidate button{margin:6px 6px 0 0}.book-search+label{margin-top:20px}</style><style>.date-override{display:flex;gap:10px;align-items:center;max-width:480px}.date-override button{white-space:nowrap}.article-end-credits{margin-top:28px;padding-top:12px;border-top:1px solid #e3e8e3;text-align:right;color:#49594f;font-size:14px}</style></head><body data-admin-page="articles">
 <div id="site-gate" style="position:fixed;inset:0;z-index:99999;background:#14201a;display:flex;align-items:center;justify-content:center;padding:20px;">
@@ -378,7 +378,7 @@ const memStore={};function safeGet(k){try{return localStorage.getItem(k)}catch(e
 let saveFailed=false;function safeSet(k,v){try{localStorage.setItem(k,v);saveFailed=false;return true}catch(e){memStore[k]=v;if(!saveFailed){saveFailed=true;setTimeout(()=>alert('保存容量を超えたため、この端末に保存できていません。JSON書き出しでバックアップを取り、不要な画像・動画を減らしてください。'),50)}return false}}
 let arts;try{arts=JSON.parse(safeGet(KEY))||defaults()}catch(e){arts=defaults()}
 arts.forEach(a=>{if(!Array.isArray(a.credits)){a.credits=a.person?[{role:'subject',name:a.person}]:[]}delete a.person;if(!Array.isArray(a.blocks))a.blocks=[]});
-function creditsText(a){return articleCreditsText(a.credits)}
+function creditsText(a){return typeof articleCreditsText==='function'?articleCreditsText(a.credits):''}
 let cur=arts[0]?.id;let listFilter='all';
 let role=safeGet('companySiteRole')||'admin';
 const roleSel=document.getElementById('roleSel');if(roleSel){roleSel.value=role;roleSel.addEventListener('change',()=>{role=roleSel.value;safeSet('companySiteRole',role);renderEditor();alert('権限を「'+roleSel.options[roleSel.selectedIndex].text+'」に切り替えました（試作用）')})}
@@ -430,7 +430,11 @@ function restoreArticleEntry(entry){
  showListEntry(entry);
 }
 window.addEventListener('popstate',event=>restoreArticleEntry(event.state));
-document.getElementById('backToEditor').onclick=()=>showArticleView('editor','composeHeading');
+let editorScrollBeforePreview=0;
+document.getElementById('backToEditor').onclick=()=>{
+ if(!get()){returnToArticleList();return}
+ showArticleView('editor','composeHeading',editorScrollBeforePreview);
+};
 function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 const safeUrl=u=>{u=String(u||'').replace(/[\u0000-\u0020]+/g,'');if(!u)return '';if(/^(https?:|mailto:|tel:)/i.test(u))return u;if(u[0]==='#'||u.startsWith('/')||u.startsWith('./')||u.startsWith('../'))return u;if(!/^[a-z][a-z0-9+.-]*:/i.test(u))return u;return ''};
 function get(){return arts.find(a=>a.id===cur)}
@@ -780,7 +784,7 @@ function renderEditor(){
    catch(e){ed.querySelector('#pvUrl').select();notice.textContent='上の入力欄からURLをコピーしてください。'}
  };
  const _bl=ed.querySelector('#backListBtn');if(_bl)_bl.onclick=returnToArticleList;
- const _tp=ed.querySelector('#toPreviewBtn');if(_tp)_tp.onclick=()=>{{renderPreview();showArticleView('articlePreview','previewHeading')}};
+ const _tp=ed.querySelector('#toPreviewBtn');if(_tp)_tp.onclick=()=>{editorScrollBeforePreview=window.scrollY||0;renderPreview();showArticleView('articlePreview','previewHeading')};
  function _afterSave(label){const m2=document.querySelector('#saveMsg');if(m2){const d=new Date();m2.textContent='この端末に保存しました（'+label+'） '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}}
 
 function _ghAuto(){
@@ -807,7 +811,13 @@ function renderPreview(){
  <h1>${esc(a.title||'（無題）')}</h1>
  ${a.thumb?`<img src="${esc(a.thumb)}" alt="サムネイル" style="width:100%;border-radius:10px">`:`<div class="frame">サムネイル<br>推奨 960 × 540</div>`}
  ${(a.keyPoints||'').split('\n').filter(Boolean).length?`<div style="border:1px solid #d9d7cd;border-radius:10px;padding:10px 14px"><b>要点</b><ul>${(a.keyPoints||'').split('\n').filter(Boolean).map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>`:''}<hr><div class="content">${a.body||''}</div><div>${blocksHtml(a)}</div><div>${relatedHtml(a)}</div>${creditsText(a)?`<footer class="article-end-credits">${esc(creditsText(a))}</footer>`:''}`;
- if(a.cat==="interview")colorArticleSpeakers(pv.querySelector(".content"),a.credits);
+ if(a.cat==="interview"){
+   if(typeof colorArticleSpeakers==='function')colorArticleSpeakers(pv.querySelector('.content'),a.credits);
+   else {
+     const notice=document.createElement('p');notice.className='note';notice.textContent='話者の色を読み込めませんでした。ページを再読み込みすると再試行できます。';
+     pv.prepend(notice);
+   }
+ }
 }
 document.getElementById('newBtn').onclick=()=>{if(role==='photographer'){alert('今の権限は「撮影」なので、新規記事は作れません。上の権限を管理者／編集者／ライターに切り替えてください。');return}const a=blank();arts.unshift(a);cur=a.id;save();renderEditor();goEditor(true)};
 document.getElementById('newEventBtn').onclick=()=>{document.querySelector('.article-tools').open=false;if(role==='photographer'){alert('今の権限は「撮影」なので、新規記事は作れません。');return}const a=blank();a.cat='event';a.title='イベント名';a.body='<p>イベントのご案内です。詳細は下記のイベント情報をご覧ください。</p>';a.blocks=[{type:'event',title:'イベント名',meta:'2026年○月○日（○）00:00〜｜会場名',url:'',url2:'',caption:'出演：／料金：'}];arts.unshift(a);cur=a.id;save();renderEditor();goEditor(true);alert('イベントお知らせの雛形を作りました。タイトル・日時・会場・出演者を入れてください。大きなイベントでLPが要るときは、その都度別に作ります。')};
