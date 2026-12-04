@@ -165,7 +165,33 @@ body>.article-nav{position:relative;z-index:20;max-width:880px;margin:auto;paddi
 #editor .workbar h1,#articlePreview .workbar h1{flex:initial}
 @media(hover:hover){#list .art:hover,.tools-panel>a:hover,.tools-panel>button:hover{background:#f2f6f3}}
 </style>
-</head><body>
+<style id="writingSurface">
+body:has(#editor:not([hidden])){background:#fff!important}
+body:has(#editor:not([hidden]))>.article-nav{max-width:1200px}
+.layout:has(#editor:not([hidden])){max-width:1200px;padding:0 clamp(18px,5vw,78px) 36px!important}
+#editor{border:0;border-radius:0;padding:0}
+#editor .workbar{margin:0 0 clamp(24px,4vw,52px);border-bottom:1px solid #e8e8e4;padding:6px 0 12px;justify-content:space-between}
+#editor .workbar h1{font-size:14px;font-weight:550;color:#5b625d}
+#editor #backListBtn{padding:3px 0;border:0;background:transparent;color:#384c40}
+#editor .editing-title{font-size:13px;color:#5b625d;margin:0 0 2px}
+#editor #articleTitle{padding:4px 0 8px;border:0!important;border-radius:0!important;font-size:clamp(28px,4vw,46px)!important;font-weight:660;letter-spacing:-.025em}
+#editor #articleTitle:focus{outline:0;box-shadow:0 1px 0 #6e8b78}
+#editor .toolbar{align-items:center;gap:5px;margin-top:12px;padding:7px 0;background:none;border:0;border-bottom:1px solid #e8e8e4;border-radius:0}
+#editor .toolbar button,#editor .toolbar summary{border:0;border-radius:5px!important;background:none;padding:6px 9px;min-height:36px;color:#33443a;font-size:13px;font-weight:600;cursor:pointer}
+#editor .toolbar details{position:relative;padding:0;margin:0}
+#editor .toolbar details>div{position:absolute;z-index:4;top:100%;right:0;width:min(360px,80vw);background:#fff;border:1px solid #e0e5df;padding:10px;border-radius:10px;box-shadow:0 8px 24px #17211c15}
+#editor .toolbar details>div button{border:1px solid #e2e6e1}
+#editor .editor-kind{display:flex;align-items:center;gap:6px;margin:0 auto 0 0}
+#editor .editor-kind label{margin:0;color:#5b625d}
+#editor #articleCategory{width:auto;border:0!important;border-radius:0!important;padding:4px 2px;font-weight:650}
+#editor #bodyLabel{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#editor #body{min-height:clamp(420px,60vh,760px);padding:20px 0 40px;border:0!important;border-radius:0;outline:0;box-shadow:none;font-size:clamp(17px,2vw,21px);line-height:1.95}
+#editor #body:empty::before{content:"本文を書く";color:#737b75;pointer-events:none}
+#editor .actions{border-top:1px solid #e8e8e4;margin-top:0;padding-top:14px;justify-content:flex-end}
+#editor .actions button{border-radius:7px!important}
+#editor .drawer{box-shadow:none}
+@media(hover:hover){#editor .toolbar button:hover,#editor .toolbar summary:hover{background:#f0f3ef}}
+</style></head><body>
 <div id="site-gate" style="position:fixed;inset:0;z-index:99999;background:#14201a;display:flex;align-items:center;justify-content:center;padding:20px;">
   <div style="background:#fff;border-radius:14px;padding:28px 24px;max-width:340px;width:100%;text-align:center;font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans','Noto Sans JP',sans-serif;">
     <div style="font-size:16px;font-weight:800;margin-bottom:8px;">確認用ページ</div>
@@ -302,7 +328,7 @@ function renderEditor(){
  if(!a){ed.innerHTML='<p class="note">記事がありません。新規記事を押してください。</p>';return}
  ed.innerHTML=`
  <div class="workbar"><button type="button" id="backListBtn">← 記事一覧</button><h1 id="composeHeading" tabindex="-1">記事を書く</h1></div>
- <label for="articleTitle">タイトル</label><input id="articleTitle" data-k="title" value="${esc(a.title)}" placeholder="記事タイトル">
+ <label for="articleTitle" class="editing-title">タイトル</label><input id="articleTitle" data-k="title" value="${esc(a.title)}" placeholder="記事タイトル">
  <details class="drawer"><summary>詳細設定（URL・公開リンク）</summary>
  <label>パーマリンク（URLの末尾／英小文字・数字・ハイフンだけ）</label>
  <div style="display:flex;gap:8px;align-items:center"><span style="font-size:12px;color:#777;white-space:nowrap">…/news/</span><input id="slugInput" value="${esc(a.slug||'')}" placeholder="例：interview-20261110-member-a"><button class="small" id="slugAuto">自動で作る</button></div>
@@ -403,10 +429,31 @@ function renderEditor(){
  for(let node=url;node&&node!==bodyLabel;){const next=node.nextElementSibling;settings.append(node);node=next}
  for(let node=ed.querySelector("#saveMsg").nextElementSibling;node&&node!==settings;){const next=node.nextElementSibling;settings.append(node);node=next}
  const credits=ed.querySelector("#credDrawer");
- function showCredits(){if(a.cat==="interview"){bodyLabel.before(credits);credits.open=true}else{settings.append(credits);credits.open=false}}
+ const kindRow=kind.closest(".grid2");
+ const kindField=kind.parentElement;
+ kindField.className="editor-kind";
+ const toolbar=ed.querySelector(".toolbar");
+ toolbar.prepend(kindField);
+ settings.insertBefore(kindRow,settings.children[1]);
+ const more=toolbar.nextElementSibling;
+ more.querySelector("summary").textContent="書式";
+ const tools=document.createElement("div");
+ while(more.children.length>1)tools.append(more.children[1]);
+ for(const selector of ['[data-cmd="italic"]','[data-val="p"]','[data-val="blockquote"]','[data-cmd="insertUnorderedList"]','#linkBtn','#hrBtn']){
+   tools.prepend(toolbar.querySelector(selector));
+ }
+ more.append(tools);
+ toolbar.append(more);
+ let selectionRange;
+ body.addEventListener("blur",()=>{
+   const selection=getSelection();
+   selectionRange=selection.rangeCount&&body.contains(selection.getRangeAt(0).commonAncestorContainer)?selection.getRangeAt(0).cloneRange():null;
+ });
+ toolbar.addEventListener("mousedown",event=>{if(event.target.closest("button")&&!event.target.closest("details"))event.preventDefault()});
+ function showCredits(){if(a.cat==="interview"){settings.before(credits);credits.open=false}else{settings.append(credits);credits.open=false}}
  kind.addEventListener("change",showCredits);showCredits();
  const picker=ed.querySelector("#bodyPhotoFile");let photoRange;
- ed.querySelector("#insertBodyPhoto").onclick=()=>{if(body.contentEditable==="false")return;const selection=getSelection();photoRange=selection.rangeCount&&body.contains(selection.getRangeAt(0).commonAncestorContainer)?selection.getRangeAt(0).cloneRange():null;picker.click()};
+ ed.querySelector("#insertBodyPhoto").onclick=()=>{if(body.contentEditable==="false")return;const selection=getSelection();photoRange=selection.rangeCount&&body.contains(selection.getRangeAt(0).commonAncestorContainer)?selection.getRangeAt(0).cloneRange():selectionRange;picker.click()};
  picker.onchange=async()=>{const file=picker.files[0],range=photoRange;if(!file)return;try{const src=await readImageFile(file,960);if(!body.isConnected)return;const image=document.createElement("img");image.src=src;image.alt="";if(range&&body.contains(range.commonAncestorContainer)){range.collapse(false);range.insertNode(image)}else body.append(image);a.body=body.innerHTML;save();body.focus()}catch(e){alert("写真を読み込めませんでした")}finally{picker.value=""}};
  body.addEventListener('input',()=>{a.body=body.innerHTML;safeSet(KEY,JSON.stringify(arts));renderPreview()});
  ed.querySelectorAll('[data-cmd]').forEach(b=>b.addEventListener('click',()=>{document.execCommand(b.dataset.cmd,false,b.dataset.val||null);body.focus();a.body=body.innerHTML;save()}));
