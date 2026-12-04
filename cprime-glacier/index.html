@@ -455,6 +455,7 @@ html.js-reveal .reveal.in{opacity:1;transform:translateY(0);transition-property:
     if (hashStr(v) === EXPECTED) {
       try { localStorage.setItem('sitegate', EXPECTED); } catch(e) {}
       gate.style.display = 'none';
+      document.dispatchEvent(new Event('barang:gate-open'));
     } else {
       document.getElementById('site-gate-error').style.display = 'block';
     }
@@ -880,28 +881,40 @@ function articleBody(container,article){
  template.content.childNodes.forEach(node=>copy(node,container));
 }
 var dialog = document.getElementById('newsDetail');
+function showNews(article){
+  dialog.querySelector('h2').textContent = article.title;
+  dialog.querySelector('time').textContent = article.date;
+  articleBody(dialog.querySelector('.news-detail-body'),article);
+  if(!dialog.open)dialog.showModal();
+}
 track.addEventListener('click', function(event) {
   var card = event.target.closest('[data-news]');
   if (!card) return;
   event.preventDefault();
   var article = NEWS[Number(card.dataset.news)];
-  if (!article) return;
-  dialog.querySelector('h2').textContent = article.title;
-  dialog.querySelector('time').textContent = article.date;
-  articleBody(dialog.querySelector('.news-detail-body'),article);
-  dialog.showModal();
+  if(article)showNews(article);
 });
 loadTrialData('articles', function(records) {
   if (!Array.isArray(records)) return;
   var labels = {info:'お知らせ',interview:'インタビュー',event:'イベント',media:'メディア'};
   NEWS = records.filter(published).map(function(record) {
     var cat = Object.hasOwn(labels, record.cat) ? record.cat : 'info';
-    return {cat:cat,tag:labels[cat],title:record.title,
+    var date=String(record.date || '');
+    var fallback=(cat+'-'+date.replaceAll('-','')+'-'+String(record.id||'').slice(0,4)).replace(/[^a-z0-9_-]/gi,'').toLowerCase();
+    return {cat:cat,tag:labels[cat],title:record.title,slug:record.slug||fallback,
       date:String(record.date || '').replaceAll('-', '.'),
       body:record.summary || asText(record.body).slice(0,120),
       detail:record.body,thumb:imageSource(record.thumb)};
   }).sort(function(a,b){return b.date.localeCompare(a.date);});
   render();
+  var requested=new URLSearchParams(location.search).get('article');
+  if(requested){
+    const article=NEWS.find(item=>item.slug===requested);
+    if(article){
+      if(document.getElementById('site-gate').style.display==='none')showNews(article);
+      else document.addEventListener('barang:gate-open',()=>showNews(article),{once:true});
+    }
+  }
 });
 loadTrialData('members', function(records) {
   if (!Array.isArray(records)) return;

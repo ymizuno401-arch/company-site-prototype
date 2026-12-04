@@ -45,8 +45,10 @@ details.cfg summary{cursor:pointer;font-weight:700;font-size:13.5px;color:var(--
 }
 </style>
 <meta name="robots" content="noindex,nofollow,noimageai">
+<link rel="stylesheet" href="./admin-nav.css">
+<script defer src="./admin-nav.js"></script>
 </head>
-<body>
+<body data-admin-page="top">
 <div id="site-gate" style="position:fixed;inset:0;z-index:99999;background:#14201a;display:flex;align-items:center;justify-content:center;padding:20px;">
   <div style="background:#fff;border-radius:14px;padding:28px 24px;max-width:340px;width:100%;text-align:center;font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans','Noto Sans JP',sans-serif;">
     <div style="font-size:16px;font-weight:800;margin-bottom:8px;">確認用ページ</div>
@@ -76,17 +78,7 @@ details.cfg summary{cursor:pointer;font-weight:700;font-size:13.5px;color:var(--
   });
 })();
 </script>
-<aside class="admin-side">
-  <div class="brand">ATELIER VERDE<small>管理画面</small></div>
-  <nav>
-    <a href="./" class="on">管理トップ</a>
-    <a href="./articles.html">記事を書く</a>
-    <a href="./members.html">メンバー</a>
-    <a href="./site.html">ページ編集</a>
-    <a href="../cprime-glacier/" target="_blank" rel="noopener">仮サイトを見る ↗</a>
-  </nav>
-  <div class="foot">ログインはこのページだけです</div>
-</aside>
+
 <div class="admin-main">
   <h1>管理トップ</h1>
   <p class="sub">ログインすると、記事・メンバー・ページのすべてが同じデータで編集できます。保存するとサイトへ公開されます。</p>

@@ -138,7 +138,9 @@ body>header{background:var(--bg)!important}
 @media(max-width:1099px){.edscroll{overflow:visible}.col.hastabs{display:block!important}}
 </style>
 <meta name="robots" content="noindex,nofollow,noimageai">
-</head><body>
+<link rel="stylesheet" href="./admin-nav.css">
+<script defer src="./admin-nav.js"></script>
+</head><body data-admin-page="site">
 <div id="site-gate" style="position:fixed;inset:0;z-index:99999;background:#14201a;display:flex;align-items:center;justify-content:center;padding:20px;">
   <div style="background:#fff;border-radius:14px;padding:28px 24px;max-width:340px;width:100%;text-align:center;font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans','Noto Sans JP',sans-serif;">
     <div style="font-size:16px;font-weight:800;margin-bottom:8px;">確認用ページ</div>
@@ -458,11 +460,7 @@ if(det){
 (function(){
   var path=location.pathname;
   var page=path.indexOf('articles.html')>=0?'articles':path.indexOf('members.html')>=0?'members':path.indexOf('site.html')>=0?'site':'top';
-  var items=[['top','./','管理トップ'],['articles','./articles.html','記事を書く'],['members','./members.html','メンバー'],['site','./site.html','ページ編集']];
-  var nav=items.map(function(i){return '<a href="'+i[1]+'"'+(i[0]===page?' class="on"':'')+'>'+i[2]+'</a>'}).join('')+'<a href="../cprime-glacier/" target="_blank" rel="noopener">仮サイトを見る ↗</a>';
-  var aside=document.createElement('aside'); aside.className='admin-side';
-  aside.innerHTML='<div class="brand">ATELIER VERDE<small>管理画面</small></div><nav>'+nav+'</nav><div class="foot">ログインは管理トップだけです</div>';
-  document.body.insertBefore(aside, document.body.firstChild);
+
   /* ---- resizable panes with own scrollbars (desktop) ---- */
   var DEFAULTS={articles:[300,null,380],members:[260,null,400],site:[520,null]};
   var defs=DEFAULTS[page]; if(!defs) return;
