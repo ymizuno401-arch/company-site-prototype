@@ -141,7 +141,31 @@ body>header{background:var(--bg)!important}
 .hastabs #editor{min-height:0!important}
 </style>
 <meta name="robots" content="noindex,nofollow,noimageai">
-<style>body{height:auto!important;min-height:100vh;overflow:auto!important;display:block!important;padding-bottom:0!important}.layout{display:block!important;max-width:880px;margin:auto;padding:clamp(12px,3vw,32px)!important}.layout [hidden]{display:none!important}.workspace{background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,28px)}.workbar,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px}.workbar h1{font-size:26px;margin:0;flex:1}.workspace button{min-height:40px}.actions{margin-top:14px}.workspace details{padding:9px 12px;margin-top:12px}.workspace summary{cursor:pointer;font-weight:700}.workspace :focus-visible{outline:2px solid #17604a;outline-offset:3px}#body{font-size:16px;min-height:300px}#body:empty:before{content:"ここに本文を書いてください";color:#656e67}#body img,.pv img{max-width:100%;height:auto}#saveMsg{font-size:14px;color:#385347;min-height:1.35em}</style></head><body>
+<style>body{height:auto!important;min-height:100vh;overflow:auto!important;display:block!important;padding-bottom:0!important}.layout{display:block!important;max-width:880px;margin:auto;padding:clamp(12px,3vw,32px)!important}.layout [hidden]{display:none!important}.workspace{background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,28px)}.workbar,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px}.workbar h1{font-size:26px;margin:0;flex:1}.workspace button{min-height:40px}.actions{margin-top:14px}.workspace details{padding:9px 12px;margin-top:12px}.workspace summary{cursor:pointer;font-weight:700}.workspace :focus-visible{outline:2px solid #17604a;outline-offset:3px}#body{font-size:16px;min-height:300px}#body:empty:before{content:"ここに本文を書いてください";color:#656e67}#body img,.pv img{max-width:100%;height:auto}#saveMsg{font-size:14px;color:#385347;min-height:1.35em}</style>
+<style id="quietArticleList">
+body{padding-left:0!important}
+body>.article-nav{position:relative;z-index:20;max-width:880px;margin:auto;padding:14px clamp(12px,3vw,32px);justify-content:space-between;background:transparent!important;border:0}
+.article-nav a,.article-tools summary{color:var(--green);font-size:14px;text-decoration:none;font-weight:650}
+.article-nav .article-tools{position:relative}
+.article-tools summary{cursor:pointer;padding:8px}
+.tools-panel{position:absolute;right:0;top:100%;width:min(320px,85vw);padding:10px;background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 18px #10271d14}
+.tools-panel>a,.tools-panel>button{display:block;width:100%;text-align:left;padding:10px;min-height:42px;background:white;border:none}
+.tools-panel details{margin:0;padding:0 4px}
+#ghPanel.connection-visible{display:block!important;max-width:820px;margin:12px auto!important}
+.tools-panel #exportJson,.tools-panel #exportHtml{display:inline-block!important;font-size:12px;margin:4px 0}
+#articleList{padding-block:clamp(16px,3vw,30px)}
+#articleList .workbar{margin-bottom:25px}
+.article-filter{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding-bottom:8px}
+.article-filter label{margin:0;font-weight:500}
+.article-filter select{width:auto;max-width:100%;padding:6px 9px;font-size:14px!important}
+#list{border-top:1px solid var(--line)}
+#list .art{margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0!important;background:#fff;padding:13px 6px!important}
+#list .art b{font-size:15px;font-weight:650}
+#list .article-meta{display:block;margin-top:4px;font-size:12px;color:#59655e;font-weight:400}
+#editor .workbar h1,#articlePreview .workbar h1{flex:initial}
+@media(hover:hover){#list .art:hover,.tools-panel>a:hover,.tools-panel>button:hover{background:#f2f6f3}}
+</style>
+</head><body>
 <div id="site-gate" style="position:fixed;inset:0;z-index:99999;background:#14201a;display:flex;align-items:center;justify-content:center;padding:20px;">
   <div style="background:#fff;border-radius:14px;padding:28px 24px;max-width:340px;width:100%;text-align:center;font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans','Noto Sans JP',sans-serif;">
     <div style="font-size:16px;font-weight:800;margin-bottom:8px;">確認用ページ</div>
@@ -172,11 +196,20 @@ body>header{background:var(--bg)!important}
 })();
 </script>
 
-<header><b>合同会社Barang｜記事管理</b><span class="sp"></span>
-<a href="./site.html"><button>← ページ編集へ</button></a>
-<a href="./members.html"><button>メンバー編集へ</button></a>
-<label style="color:#fff;margin:0;font-size:12px">今の権限（試作用の切替） <select id="roleSel" style="width:auto;padding:6px 8px"><option value="admin">管理者</option><option value="editor">編集者</option><option value="writer">ライター</option><option value="photographer">撮影</option></select></label>
-<button id="exportJson">JSON書き出し</button><button id="exportHtml" class="primary">記事HTML書き出し</button></header>
+<header class="article-nav"><a href="./">← 管理トップ</a><details class="article-tools"><summary>その他</summary><div class="tools-panel"><a href="./members.html">メンバー編集</a><a href="./site.html">ページ編集</a><a href="../cprime-glacier/" target="_blank" rel="noopener">仮サイトを開く ↗</a><button id="newEventBtn" type="button">イベントの定型文から作る</button><details><summary>管理設定</summary><label>試作用の権限 <select id="roleSel" style="width:auto;padding:6px 8px"><option value="admin">管理者</option><option value="editor">編集者</option><option value="writer">ライター</option><option value="photographer">撮影</option></select></label><button id="exportJson">JSON書き出し</button><button id="exportHtml" class="primary">記事HTML書き出し</button><details><summary style="font-weight:800;cursor:pointer;font-size:14px">このアプリでできること／権限ごとの違いを見る</summary>
+<div style="overflow:auto"><table style="border-collapse:collapse;font-size:13px;margin-top:10px;min-width:760px">
+<tr><th style="border:1px solid #ddd;padding:7px;text-align:left">できること</th><th style="border:1px solid #ddd;padding:7px">管理者</th><th style="border:1px solid #ddd;padding:7px">編集者</th><th style="border:1px solid #ddd;padding:7px">ライター</th><th style="border:1px solid #ddd;padding:7px">撮影</th></tr>
+<tr><td style="border:1px solid #ddd;padding:7px">ページ編集（セクション・要素の足し引き）</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">×</td><td style="border:1px solid #ddd;padding:7px">×</td></tr>
+<tr><td style="border:1px solid #ddd;padding:7px">記事の作成・編集（クラシック型、クレジット複数人、パーマリンク、SEO・GEO）</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○ 下書きのみ</td><td style="border:1px solid #ddd;padding:7px">△ 画像欄だけ</td></tr>
+<tr><td style="border:1px solid #ddd;padding:7px">確認依頼に出す</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">×</td></tr>
+<tr><td style="border:1px solid #ddd;padding:7px">公開する（公開で確認用URLは自動取消）</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">×</td><td style="border:1px solid #ddd;padding:7px">×</td></tr>
+<tr><td style="border:1px solid #ddd;padding:7px">先方確認用URLの発行・再発行・取消（期限なし）</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">× 依頼のみ</td><td style="border:1px solid #ddd;padding:7px">×</td></tr>
+<tr><td style="border:1px solid #ddd;padding:7px">画像・動画の追加、説明（alt／キャプション）</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">△ 自分の記事</td><td style="border:1px solid #ddd;padding:7px">○</td></tr>
+<tr><td style="border:1px solid #ddd;padding:7px">サイト全体のコンテンツ更新（ページ・記事・メンバー・お知らせ等すべて）</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">×</td><td style="border:1px solid #ddd;padding:7px">×</td></tr>
+<tr><td style="border:1px solid #ddd;padding:7px">記事の削除</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">×</td><td style="border:1px solid #ddd;padding:7px">×</td></tr>
+<tr><td style="border:1px solid #ddd;padding:7px">利用者の招待・権限の付与／変更、サイト設定、GitHub接続</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">×</td><td style="border:1px solid #ddd;padding:7px">×</td><td style="border:1px solid #ddd;padding:7px">×</td></tr>
+</table></div>
+<p class="note">試作では上の切替で権限の動きを試せます。</p></details><button id="connectionToggle" type="button" aria-controls="ghPanel" aria-expanded="false">GitHub接続設定</button></details></div></details></header>
 <details id="ghPanel" style="margin:12px 16px;background:#fff;border:1.5px solid #0c3b2e;border-radius:12px;padding:12px 16px">
 <summary style="font-weight:800;cursor:pointer;color:#0c3b2e">管理者設定（普段は開きません）</summary>
 <div style="display:grid;gap:8px;max-width:640px;margin-top:10px;font-size:13px">
@@ -195,22 +228,8 @@ body>header{background:var(--bg)!important}
 </div>
 </details>
 
-<div style="background:#fff;border-bottom:1px solid #d9d7cd;padding:10px 16px"><details><summary style="font-weight:800;cursor:pointer;font-size:14px">このアプリでできること／権限ごとの違いを見る</summary>
-<div style="overflow:auto"><table style="border-collapse:collapse;font-size:13px;margin-top:10px;min-width:760px">
-<tr><th style="border:1px solid #ddd;padding:7px;text-align:left">できること</th><th style="border:1px solid #ddd;padding:7px">管理者</th><th style="border:1px solid #ddd;padding:7px">編集者</th><th style="border:1px solid #ddd;padding:7px">ライター</th><th style="border:1px solid #ddd;padding:7px">撮影</th></tr>
-<tr><td style="border:1px solid #ddd;padding:7px">ページ編集（セクション・要素の足し引き）</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">×</td><td style="border:1px solid #ddd;padding:7px">×</td></tr>
-<tr><td style="border:1px solid #ddd;padding:7px">記事の作成・編集（クラシック型、クレジット複数人、パーマリンク、SEO・GEO）</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○ 下書きのみ</td><td style="border:1px solid #ddd;padding:7px">△ 画像欄だけ</td></tr>
-<tr><td style="border:1px solid #ddd;padding:7px">確認依頼に出す</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">×</td></tr>
-<tr><td style="border:1px solid #ddd;padding:7px">公開する（公開で確認用URLは自動取消）</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">×</td><td style="border:1px solid #ddd;padding:7px">×</td></tr>
-<tr><td style="border:1px solid #ddd;padding:7px">先方確認用URLの発行・再発行・取消（期限なし）</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">× 依頼のみ</td><td style="border:1px solid #ddd;padding:7px">×</td></tr>
-<tr><td style="border:1px solid #ddd;padding:7px">画像・動画の追加、説明（alt／キャプション）</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">△ 自分の記事</td><td style="border:1px solid #ddd;padding:7px">○</td></tr>
-<tr><td style="border:1px solid #ddd;padding:7px">サイト全体のコンテンツ更新（ページ・記事・メンバー・お知らせ等すべて）</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">×</td><td style="border:1px solid #ddd;padding:7px">×</td></tr>
-<tr><td style="border:1px solid #ddd;padding:7px">記事の削除</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">×</td><td style="border:1px solid #ddd;padding:7px">×</td></tr>
-<tr><td style="border:1px solid #ddd;padding:7px">利用者の招待・権限の付与／変更、サイト設定、GitHub接続</td><td style="border:1px solid #ddd;padding:7px">○</td><td style="border:1px solid #ddd;padding:7px">×</td><td style="border:1px solid #ddd;padding:7px">×</td><td style="border:1px solid #ddd;padding:7px">×</td></tr>
-</table></div>
-<p class="note">試作では上の切替で権限の動きを試せます。</p></details></div>
-<main class="layout"><section id="articleList" class="workspace"><div class="workbar"><h1 id="listHeading" tabindex="-1">記事一覧</h1><button id="newBtn" class="primary">新しい記事を書く</button></div><details><summary>定型文から作る</summary><button id="newEventBtn">イベントのお知らせ</button></details>
-<div id="listTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0"></div>
+<main class="layout"><section id="articleList" class="workspace"><div class="workbar"><h1 id="listHeading" tabindex="-1">記事一覧</h1><button id="newBtn" class="primary">新しい記事を書く</button></div>
+<div class="article-filter"><label for="listFilter">表示</label><select id="listFilter"><option value="all">すべての記事</option><option value="draft">下書き</option><option value="published">公開中</option><option value="review">確認依頼</option><option value="scheduled">予約投稿</option></select></div>
 <div id="list"></div></section><section class="workspace" id="editor" hidden></section><section class="workspace" id="articlePreview" hidden><div class="workbar"><button id="backToEditor">← 編集に戻る</button><h1 id="previewHeading" tabindex="-1">プレビュー</h1></div><div class="pv" id="preview"></div></section></main>
 <script>
 const KEY='companyGlacierArticlesV1';const uid=()=>Math.random().toString(36).slice(2,9);
@@ -268,15 +287,16 @@ function previewUrl(a){return BASE+a.previewToken+'.html'}
 function keyPointsHtml(a){const pts=(a.keyPoints||'').split('\n').map(s=>s.trim()).filter(Boolean);return pts.length?'<section style="border:1px solid #d9d7cd;border-radius:10px;padding:12px 16px;margin:16px 0"><b>要点</b><ul>'+pts.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul></section>':''}
 function buildPreviewHtml(a){return '<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="description" content="'+esc(a.description||a.summary||'')+'"><title>'+esc(a.seoTitle||a.title)+'</title><script type="application/ld+json">'+JSON.stringify(jsonLd(a))+'<\/script><style>body{font-family:sans-serif;max-width:800px;margin:0 auto;padding:24px 16px;line-height:1.9;color:#17211c}h1{line-height:1.5}.meta{color:#777}blockquote{border-left:3px solid #c96f8d;margin:12px 0;padding:4px 12px;background:#fbfaf7}.banner{background:#211336;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px}</style></head><body><p class="banner">確認用ページです。一般公開はされていません。内容の転載・転送はお控えください。</p><p class="meta">'+esc(a.date)+'｜'+catName[a.cat]+'</p>'+(creditsText(a)?'<p class="meta">'+esc(creditsText(a))+'</p>':'')+'<h1>'+esc(a.title)+'</h1><p>'+esc(a.summary)+'</p>'+keyPointsHtml(a)+'<hr>'+(a.body||'')+blocksHtml(a)+relatedHtml(a)+'</body></html>'}
 function renderList(){
- const tabsEl=document.getElementById('listTabs');
- if(tabsEl){const tabs=[['all','すべて'],['draft','下書き'],['review','確認依頼'],['scheduled','予約'],['published','公開中']];tabsEl.innerHTML=tabs.map(([k,v])=>{const n=k==='all'?arts.length:arts.filter(x=>x.status===k).length;return '<button type="button" data-f="'+k+'" style="padding:6px 12px;border-radius:999px;border:1px solid #0c3b2e;cursor:pointer;'+(listFilter===k?'background:#0c3b2e;color:#fff':'background:#fff;color:#0c3b2e')+'">'+v+' '+n+'</button>'}).join('');tabsEl.querySelectorAll('button').forEach(b=>b.onclick=()=>{listFilter=b.dataset.f;renderList()});}
  const box=document.getElementById('list');box.innerHTML='';
  [...arts].sort((a,b)=>b.date.localeCompare(a.date)).filter(a=>listFilter==='all'||a.status===listFilter).forEach(a=>{
   const b=document.createElement('button');b.className='art'+(a.id===cur?' on':'');
-  b.innerHTML=`<span class="badge ${a.cat}">${catName[a.cat]}</span> <span class="badge ${a.status==='published'?'pub':a.status==='scheduled'?'sch':a.status==='review'?'rev':'draft'}">${a.status==='draft'?'下書き':a.status==='review'?'確認待ち':a.status==='scheduled'?('予約 '+(a.publishAt?esc(a.publishAt.replace('T',' ').slice(5)):'日時未設定')):'公開中'}</span> <span>${esc(a.date)}</span><b>${esc(a.title||'（無題）')}</b><span>${esc(creditsText(a))}</span>`;
+  const state={draft:"下書き",review:"確認待ち",scheduled:"予約",published:"公開中"}[a.status]||"";
+  b.innerHTML=`<b>${esc(a.title||"（無題）")}</b><span class="article-meta">${esc(catName[a.cat]||"")}<span aria-hidden="true"> · </span>${esc(a.date)}${state ? ` · ${state}` : ""}</span>`;
   b.onclick=()=>{cur=a.id;renderList();renderEditor();renderPreview();goEditor(false)};box.appendChild(b);
  });
+ if(!box.children.length){const empty=document.createElement('p');empty.className='note';empty.textContent='該当する記事はありません。';box.append(empty)}
 }
+document.getElementById('listFilter').onchange=e=>{listFilter=e.target.value;renderList()};
 function renderEditor(){
  const a=get();const ed=document.getElementById('editor');
  if(!a){ed.innerHTML='<p class="note">記事がありません。新規記事を押してください。</p>';return}
@@ -416,7 +436,7 @@ function renderEditor(){
 
 function _ghAuto(){try{var s=JSON.parse(localStorage.getItem('companySiteGitHubV1')||'{}');var msgEl=document.querySelector('#saveMsg,#mSaveMsg');
  if(location.protocol==='file:'){if(msgEl)msgEl.textContent+=' ／ ⚠ この画面（ファイル）からは公開できません。編集ページのURLで開いてください';return}
- if(!s.token){if(msgEl)msgEl.textContent+=' ／ ⚠ まだサイトに出ていません：管理トップでGitHubにログインしてから、もう一度公開してください';var o=document.getElementById('ghOwner');if(o){var d=o.closest('details');if(d)d.open=true;try{o.scrollIntoView({behavior:'smooth',block:'center'})}catch(_e){}}return}
+ if(!s.token){if(msgEl)msgEl.textContent+=' ／ ⚠ まだサイトに出ていません：管理トップでGitHubにログインしてから、もう一度公開してください';var o=document.getElementById('ghOwner');if(o){var d=o.closest('details');if(d){d.open=true;d.classList.add('connection-visible')}try{o.scrollIntoView({behavior:'smooth',block:'center'})}catch(_e){}}return}
  var b=document.getElementById('ghSave');if(!b)return;b.click();if(msgEl)msgEl.textContent+=' ／ GitHubへ送信中…';
  var tries=0;var iv=setInterval(function(){tries++;var st=document.getElementById('ghStatus');if(st&&/保存しました|失敗|できません|エラー|権限/.test(st.textContent)){if(msgEl){if(/保存しました/.test(st.textContent)){msgEl.textContent=msgEl.textContent.replace('GitHubへ送信中…','GitHubへ保存しました（サイトに反映されます）')}else{msgEl.textContent=st.textContent+'。記事はこの端末にあります。'}}clearInterval(iv)}if(tries>25)clearInterval(iv)},700)}catch(e){}}
  function _doSave(st){if(st==='scheduled'&&!a.publishAt){alert('予約日時を入れてください');const pf=ed.querySelector('[data-k="publishAt"]');if(pf){pf.closest('details').open=true;pf.closest("details").parentElement.open=true;pf.scrollIntoView({behavior:'smooth'});pf.focus()}return}a.status=st;if(st==='published'){if(!a.slug)a.slug=autoSlug(a);if(a.previewToken){delete a.previewToken;delete a.previewIssuedAt;setTimeout(()=>alert('公開にしたので、確認用URLは自動で取り消しました。公開側に置いた確認用ファイルも消してください。'),60)}}const stored=safeSet(KEY,JSON.stringify(arts));renderList();renderPreview();renderEditor();if(!stored){document.querySelector('#saveMsg').textContent='この端末に保存できませんでした。写真の容量をご確認ください。';return}_afterSave(st==='draft'?'下書き':st==='review'?'確認依頼':st==='scheduled'?'予約':'公開待ち');if(st!=='draft')_ghAuto()}
@@ -441,11 +461,12 @@ function renderPreview(){
  <p>${esc(a.summary)}</p>${(a.keyPoints||'').split('\n').filter(Boolean).length?`<div style="border:1px solid #d9d7cd;border-radius:10px;padding:10px 14px"><b>要点</b><ul>${(a.keyPoints||'').split('\n').filter(Boolean).map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>`:''}<hr><div class="content">${a.body||''}</div><div>${blocksHtml(a)}</div><div>${relatedHtml(a)}</div>`;
 }
 document.getElementById('newBtn').onclick=()=>{if(role==='photographer'){alert('今の権限は「撮影」なので、新規記事は作れません。上の権限を管理者／編集者／ライターに切り替えてください。');return}const a=blank();arts.unshift(a);cur=a.id;save();renderEditor();goEditor(true)};
-document.getElementById('newEventBtn').onclick=()=>{if(role==='photographer'){alert('今の権限は「撮影」なので、新規記事は作れません。');return}const a=blank();a.cat='event';a.title='イベント名';a.body='<p>イベントのご案内です。詳細は下記のイベント情報をご覧ください。</p>';a.blocks=[{type:'event',title:'イベント名',meta:'2026年○月○日（○）00:00〜｜会場名',url:'',url2:'',caption:'出演：／料金：'}];arts.unshift(a);cur=a.id;save();renderEditor();goEditor(true);alert('イベントお知らせの雛形を作りました。タイトル・日時・会場・出演者を入れてください。大きなイベントでLPが要るときは、その都度別に作ります。')};
+document.getElementById('newEventBtn').onclick=()=>{document.querySelector('.article-tools').open=false;if(role==='photographer'){alert('今の権限は「撮影」なので、新規記事は作れません。');return}const a=blank();a.cat='event';a.title='イベント名';a.body='<p>イベントのご案内です。詳細は下記のイベント情報をご覧ください。</p>';a.blocks=[{type:'event',title:'イベント名',meta:'2026年○月○日（○）00:00〜｜会場名',url:'',url2:'',caption:'出演：／料金：'}];arts.unshift(a);cur=a.id;save();renderEditor();goEditor(true);alert('イベントお知らせの雛形を作りました。タイトル・日時・会場・出演者を入れてください。大きなイベントでLPが要るときは、その都度別に作ります。')};
 function download(n,t,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type}));a.download=n;a.click()}
 document.getElementById('exportJson').onclick=()=>download('articles.json',JSON.stringify(arts,null,2),'application/json');
 document.getElementById('exportHtml').onclick=()=>{const pub=arts.filter(a=>a.status==='published');download('news-updated.html','<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>お知らせ</title>'+pub.map(a=>'<script type="application/ld+json">'+JSON.stringify(jsonLd(a))+'<\/script>').join('')+'</head><body style="font-family:sans-serif;max-width:800px;margin:20px auto;padding:0 16px">'+pub.map(a=>`<article><p>${esc(a.date)}｜${catName[a.cat]}｜${esc(articleUrl(a))}</p><h2>${esc(a.title)}</h2><p>${esc(creditsText(a))}</p>${keyPointsHtml(a)}${a.body}${blocksHtml(a)}${relatedHtml(a)}</article><hr>`).join('')+'</body></html>','text/html')};
 renderList();renderEditor();renderPreview();
+document.getElementById('connectionToggle').onclick=e=>{const panel=document.getElementById('ghPanel');const opened=panel.classList.toggle('connection-visible');panel.open=opened;e.currentTarget.setAttribute('aria-expanded',String(opened));if(opened)panel.scrollIntoView({block:'start'})};
 const _tt=document.getElementById('toTop');if(_tt){window.addEventListener('scroll',()=>{_tt.style.display=window.scrollY>300?'block':'none'},{passive:true});_tt.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}))}
 </script><button id="toTop" title="上に戻る" aria-label="上に戻る">△</button>
 
@@ -614,15 +635,5 @@ if(det){
 </script>
 <script>/*fileBanner*/if(location.protocol==='file:'){var b=document.createElement('div');b.style.cssText='background:#b91c1c;color:#fff;padding:10px 14px;font-size:14px;text-align:center';b.innerHTML='この画面（ファイル）からはサイトに公開できません。編集は <a href="https://ymizuno401-arch.github.io/company-site-prototype/admin/articles.html" style="color:#fff;text-decoration:underline">編集ページのURL</a> で開いてください';document.body.prepend(b)}</script>
 
-<script id="adminChrome">
-(function(){
-  var path=location.pathname;
-  var page=path.indexOf('articles.html')>=0?'articles':path.indexOf('members.html')>=0?'members':path.indexOf('site.html')>=0?'site':'top';
-  var items=[['top','./','管理トップ'],['articles','./articles.html','記事を書く'],['members','./members.html','メンバー'],['site','./site.html','ページ編集']];
-  var nav=items.map(function(i){return '<a href="'+i[1]+'"'+(i[0]===page?' class="on"':'')+'>'+i[2]+'</a>'}).join('')+'<a href="../cprime-glacier/" target="_blank" rel="noopener">仮サイトを見る ↗</a>';
-  var aside=document.createElement('aside'); aside.className='admin-side';
-  aside.innerHTML='<div class="brand">ATELIER VERDE<small>管理画面</small></div><nav>'+nav+'</nav><div class="foot">ログインは管理トップだけです</div>';
-  document.body.insertBefore(aside, document.body.firstChild);
-})();
-</script>
+
 </body></html>
