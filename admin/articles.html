@@ -65,6 +65,11 @@ body{background:var(--bg)!important;color:var(--ink)}
 .admin-side a.on{background:#fff;color:#0c3b2e;opacity:1}
 .admin-side .foot{margin-top:auto;font-size:11.5px;opacity:.7;padding:0 10px}
 #ghPanel,#ghLoginBar{display:none!important}
+#ghLoginBar.reconnect-visible{display:block!important}
+#ghLoginBar>summary{cursor:pointer;color:#234936;font-weight:650}
+#ghLoginBar>div{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:8px}
+#editor #reviewLinks{margin:16px 0 30px;padding:12px 0}
+#editor #credDrawer{margin:14px 0 10px}
 body>header{background:transparent!important;color:var(--ink)!important;border-bottom:1px solid var(--line);box-shadow:none!important}
 button:not(.art):not(.mi):not(.sec):not(.block){border-radius:999px!important;font-weight:700}
 button.primary,.primary{background:var(--green)!important;border-color:var(--green)!important;color:#fff!important}
@@ -395,7 +400,7 @@ function renderEditor(){
  <div class="actions"><div class="draft-actions"><button id="saveDraftBtn">下書き保存</button><button id="toPreviewBtn">プレビュー</button></div><button id="savePubBtn" class="primary">仮サイトに公開</button></div>
  <p id="saveMsg" role="status"></p>
  <div style="display:flex;gap:8px;margin-top:14px"><button id="dupBtn">複製</button><button id="delBtn" class="danger">この記事を削除</button></div>
- <details class="drawer" id="extraBlocks" open><summary>追加情報 <span class="cnt">（画像・動画・YouTube・書籍・イベント）</span></summary>
+ <details class="drawer" id="extraBlocks"><summary>追加情報 <span class="cnt">（画像・動画・YouTube・書籍・イベント）</span></summary>
  <p class="note" style="margin:6px 0">種類ごとのカード形式。追加・削除・並べ替えができます。</p>
  <div id="blocks"></div>
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
@@ -414,12 +419,12 @@ function renderEditor(){
  <div id="seoCheck" class="note" style="margin-top:8px"></div>
  <details style="margin-top:8px"><summary style="font-size:13px;font-weight:700;cursor:pointer">構造化データ（JSON-LD）を見る</summary><pre id="ldPreview" style="white-space:pre-wrap;font-size:11px;background:#fff;border:1px solid #ddd;border-radius:8px;padding:10px"></pre></details>
  </details>
- <details class="drawer" style="border-color:#4c2a85;background:#fbf9ff"><summary>先方確認用URL（期限なし）</summary>
- <p class="note" style="margin:6px 0">ワンクリックで確認用URLを発行（期限なし）。公開すると自動で取り消されます。</p>
+ <details class="drawer review-links" id="reviewLinks"><summary>確認URL</summary>
+ <p class="note" style="margin:6px 0">確認用ページを書き出せます。URLは、確認用ページが仮サイトに置かれた後に開けます。</p>
  <label>確認用URL</label>
  <input id="pvUrl" readonly value="${a.previewToken?previewUrl(a):''}" placeholder="まだ発行していません">
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
- <button id="issueBtn" class="primary">${a.previewToken?'確認用ページを更新してURLをコピー':'ワンクリックで確認用URLを発行'}</button>
+ <button id="issueBtn" class="primary">${a.previewToken?'確認用ページを更新してURLをコピー':'確認用ページを書き出す'}</button>
  ${a.previewToken?'<button id="copyBtn">URLをコピー</button><button id="reissueBtn">再発行（URLを作り直す）</button><button id="revokeBtn" class="danger">取り消す</button>':''}
  </div>
  ${a.previewIssuedAt?`<p class="note">発行日：${esc(a.previewIssuedAt)}（期限なし）</p>`:''}
@@ -455,6 +460,7 @@ function renderEditor(){
  const body=ed.querySelector("#body");
  const bodyLabel=ed.querySelector("#bodyLabel"), kind=ed.querySelector("#articleCategory"), fields=kind.closest(".grid2");
  ed.querySelector("#articlePermalink").after(ed.querySelector("#articleCover"));
+ ed.querySelector("#articleCover").after(ed.querySelector("#reviewLinks"));
  const settings=document.createElement("details");settings.className="drawer";settings.innerHTML="<summary>詳細設定</summary>";settings.open=true;ed.append(settings);
  for(let node=fields.nextElementSibling;node&&node!==bodyLabel;){const next=node.nextElementSibling;settings.append(node);node=next}
  for(let node=ed.querySelector("#saveMsg").nextElementSibling;node&&node!==settings;){const next=node.nextElementSibling;settings.append(node);node=next}
@@ -480,7 +486,7 @@ function renderEditor(){
    selectionRange=selection.rangeCount&&body.contains(selection.getRangeAt(0).commonAncestorContainer)?selection.getRangeAt(0).cloneRange():null;
  });
  toolbar.addEventListener("mousedown",event=>{if(event.target.closest("button")&&!event.target.closest("details"))event.preventDefault()});
- function showCredits(){if(a.cat==="interview"){settings.before(credits);credits.open=true}else{settings.append(credits);credits.open=false}}
+ function showCredits(){if(a.cat==="interview"){ed.querySelector("#speakerArea").before(credits);credits.open=true}else{settings.append(credits);credits.open=false}renderSpeakers()}
  kind.addEventListener("change",showCredits);showCredits();
  for(const group of ed.querySelectorAll("details")){const title=group.querySelector("summary")?.textContent;if(openGroups.has(title))group.toggleAttribute("open",openGroups.get(title))}
  const picker=ed.querySelector("#bodyPhotoFile");let photoRange;
@@ -521,7 +527,8 @@ function renderEditor(){
      };
      sc.append(chip);
    }
-   ed.querySelector('#speakerArea').hidden=!speakers.length;
+   ed.querySelector('#speakerArea').hidden=a.cat!=='interview'&&!speakers.length;
+   ed.querySelector('#speakerHint').textContent=speakers.length?'本文の文字を選んでから、話者名を押してください。':'上の「関係者クレジット」に名前を追加すると、ここで話者を選べます。';
  }
  renderSpeakers();
 
@@ -537,11 +544,13 @@ function renderEditor(){
  const _tp=ed.querySelector('#toPreviewBtn');if(_tp)_tp.onclick=()=>{{renderPreview();showArticleView('articlePreview','previewHeading')}};
  function _afterSave(label){const m2=document.querySelector('#saveMsg');if(m2){const d=new Date();m2.textContent='この端末に保存しました（'+label+'） '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}}
 
-function _ghAuto(){try{var s=JSON.parse(localStorage.getItem('companySiteGitHubV1')||'{}');var msgEl=document.querySelector('#saveMsg,#mSaveMsg');
- if(location.protocol==='file:'){if(msgEl)msgEl.textContent+=' ／ ⚠ この画面（ファイル）からは公開できません。編集ページのURLで開いてください';return}
- if(!s.token){if(msgEl)msgEl.textContent+=' ／ ⚠ まだサイトに出ていません：管理トップでGitHubにログインしてから、もう一度公開してください';var o=document.getElementById('ghOwner');if(o){var d=o.closest('details');if(d){d.open=true;d.classList.add('connection-visible')}try{o.scrollIntoView({behavior:'smooth',block:'center'})}catch(_e){}}return}
- var b=document.getElementById('ghSave');if(!b)return;b.click();if(msgEl)msgEl.textContent+=' ／ GitHubへ送信中…';
- var tries=0;var iv=setInterval(function(){tries++;var st=document.getElementById('ghStatus');if(st&&/保存しました|失敗|できません|エラー|権限/.test(st.textContent)){if(msgEl){if(/保存しました/.test(st.textContent)){msgEl.textContent=msgEl.textContent.replace('GitHubへ送信中…','GitHubへ保存しました（サイトに反映されます）')}else{msgEl.textContent=st.textContent+'。記事はこの端末にあります。'}}clearInterval(iv)}if(tries>25)clearInterval(iv)},700)}catch(e){}}
+function _ghAuto(){
+ const msg=document.querySelector('#saveMsg');
+ if(location.protocol==='file'){msg.textContent+=' ／ Webの編集画面で開くと送信できます。';return}
+ msg.textContent+=' ／ 送信中…';
+ document.dispatchEvent(new Event('barang:save-article'));
+}
+
  function _doSave(st){if(st==='scheduled'&&!a.publishAt){alert('予約日時を入れてください');const pf=ed.querySelector('[data-k="publishAt"]');if(pf){pf.closest('details').open=true;pf.closest("details").parentElement.open=true;pf.scrollIntoView({behavior:'smooth'});pf.focus()}return}a.status=st;if(st==='published'){if(!a.slug)a.slug=autoSlug(a);if(a.previewToken){delete a.previewToken;delete a.previewIssuedAt;setTimeout(()=>alert('公開にしたので、確認用URLは自動で取り消しました。公開側に置いた確認用ファイルも消してください。'),60)}}const stored=safeSet(KEY,JSON.stringify(arts));renderList();renderPreview();renderEditor();if(!stored){document.querySelector('#saveMsg').textContent='この端末に保存できませんでした。写真の容量をご確認ください。';return}_afterSave(st==='draft'?'下書き':st==='review'?'確認依頼':st==='scheduled'?'予約':'公開待ち');if(st!=='draft')_ghAuto()}
  const _bd=ed.querySelector('#saveDraftBtn');if(_bd)_bd.onclick=()=>_doSave('draft');
  const _br=ed.querySelector('#saveReviewBtn');if(_br)_br.onclick=()=>_doSave('review');
@@ -604,7 +613,7 @@ function api(s,path,opts){
   return fetch('https://api.github.com/repos/'+encodeURIComponent(s.owner)+'/'+encodeURIComponent(s.repo)+path,opts);
 }
 function errText(res){if(res.status===401)return 'トークンが違うか、期限切れです（401）';if(res.status===403)return '権限が足りません（403）。トークンの対象リポジトリと Contents: Read and write を確認してください';if(res.status===404)return '見つかりません（404）。リポジトリ名と、トークンの対象リポジトリを確認してください';return 'GitHubがエラーを返しました（'+res.status+'）'}
-function needSettings(){var s=readSettings(); if(!s.owner||!s.repo||!s.token){status('持ち主・リポジトリ名・トークンを入れてください。',false); return null} return s}
+function needSettings(){var s=readSettings(); if(!s.token){showReconnect();reportSend('記事はこの端末に保存されています。GitHubにログインしてから、もう一度送信してください。');return null} return s}
 $('ghTest').addEventListener('click',function(){
   var s=needSettings(); if(!s)return; status('接続を確認しています…');
   api(s,'').then(function(res){ if(!res.ok){status('接続できません：'+errText(res),false); return null} return res.json() }).then(function(j){ if(j) status('接続できました：'+j.full_name+'（このトークンで書き込み可否は「保存する」で最終確認できます）',true) }).catch(function(e){ status('通信に失敗しました。ネット接続を確認してください。',false) });
@@ -612,7 +621,7 @@ $('ghTest').addEventListener('click',function(){
 function getFile(s){
   return api(s,'/contents/'+s.path.split('/').map(encodeURIComponent).join('/')+'?ref='+encodeURIComponent(s.branch)+'&t='+Date.now(),{cache:'no-store'}).then(function(res){
     if(res.status===404) return null;
-    if(!res.ok) throw new Error(errText(res));
+    if(!res.ok){var error=new Error(errText(res));error.status=res.status;throw error}
     return res.json();
   });
 }
@@ -629,7 +638,10 @@ $('ghLoad').addEventListener('click',function(){
     setTimeout(function(){location.reload()},600);
   }).catch(function(e){ status('読み込みに失敗しました：'+e.message+'（今のデータはそのままです）',false) });
 });
-$('ghSave').addEventListener('click',function(){
+$('ghSave').addEventListener('click',sendArticle);
+document.addEventListener('barang:save-article',sendArticle);
+function sendArticle(){
+  if(sendArticle.inFlight){reportSend('前の送信を処理中です。完了してからもう一度お試しください。');return}
   var s=needSettings(); if(!s)return; status('GitHubへ保存しています…');
   var payload; try{ payload=JSON.stringify(CFG.getData(),null,2) }catch(e){ status('保存するデータの取り出しに失敗しました。',false); return }
   function attempt(){
@@ -642,12 +654,16 @@ $('ghSave').addEventListener('click',function(){
       return api(s,'/contents/'+s.path.split('/').map(encodeURIComponent).join('/'),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     }).then(function(res){
 
-      if(!res.ok){ return res.text().then(function(){ status('保存できませんでした：'+errText(res),false) }) }
-      lsSet('ghBase_'+CFG.id,hashStr(JSON.stringify(JSON.parse(payload)))); lsSet('ghSyncHash_'+CFG.id,hashStr(JSON.stringify(JSON.parse(payload)))); status('GitHubへ保存しました：'+s.path+'（反映は数十秒〜数分で公開側に出ます）',true);
+      if(!res.ok){var error=new Error(errText(res));error.status=res.status;throw error}
+      lsSet('ghBase_'+CFG.id,hashStr(JSON.stringify(JSON.parse(payload)))); lsSet('ghSyncHash_'+CFG.id,hashStr(JSON.stringify(JSON.parse(payload)))); status('GitHubへ保存しました：'+s.path,true);reportSend('送信しました。仮サイトへの反映には少し時間がかかります。');
     });
   }
-  attempt().catch(function(e){ status('保存に失敗しました：'+e.message,false) });
-});
+  sendArticle.inFlight=true;
+  attempt().catch(function(e){
+    if(e.status===401){showReconnect(s.token);reportSend('GitHubへの再ログインが必要です。記事はこの端末に保存されています。ログイン後にもう一度送信してください。');return}
+    reportSend('送信できませんでした。'+e.message+'。記事はこの端末にあります。');
+  }).finally(function(){sendArticle.inFlight=false});
+}
 
 /* ---- GitHub login (device flow) ---- */
 var LOGIN_CFG_KEY='companySiteLoginCfg', AUTH_KEY='companySiteAuthV1';
@@ -660,8 +676,15 @@ function saveLoginCfg(){var ci=$('ghClientId'),rl=$('ghRelay');loginCfg={clientI
 function saveAuth(){lsSet(AUTH_KEY,JSON.stringify(auth))}
 function applyToken(tok){auth.token=tok;saveAuth();var store={};try{store=JSON.parse(lsGet(GHK))||{}}catch(e){}store.token=tok;lsSet(GHK,JSON.stringify(store));var tf=$('ghToken');if(tf)tf.value=tok}
 function hashStr(s){var h=5381;for(var i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))|0}return String(h)}
+function reportSend(message){status(message);var notice=$('saveMsg');if(notice)notice.textContent=message}
+function showReconnect(expired){
+  var stored={};try{stored=JSON.parse(lsGet(GHK))||{}}catch(e){}
+  if(expired&&stored.token===expired){delete stored.token;lsSet(GHK,JSON.stringify(stored));$('ghToken').value=''}
+  if(expired&&auth.token===expired){auth={};saveAuth()}
+  var panel=$('ghLoginBar');if(panel){panel.classList.add('reconnect-visible');panel.open=true;renderLoginBar();panel.scrollIntoView({block:'nearest'})}
+}
 function renderLoginBar(){
-  var bar=$('ghLoginBar'); if(!bar)return;
+  var bar=$('ghLoginContents'); if(!bar)return;
   if(auth.token&&auth.user){
     bar.innerHTML='<span style="font-weight:700">GitHubログイン中：@'+auth.user+'</span><button type="button" id="ghLogoutBtn">ログアウト</button><span style="font-size:12px;color:#4a5750">どの端末でも同じデータで編集できます</span>';
     $('ghLogoutBtn').onclick=function(){auth={};saveAuth();var store={};try{store=JSON.parse(lsGet(GHK))||{}}catch(e){}store.token='';lsSet(GHK,JSON.stringify(store));var tf=$('ghToken');if(tf)tf.value='';renderLoginBar();status('ログアウトしました')};
@@ -681,7 +704,7 @@ function startLogin(){
   loginMsg('GitHubに接続しています…');
   relayPost('/login/device/code',{client_id:loginCfg.clientId,scope:'repo'}).then(function(d){
     if(!d||!d.device_code){loginMsg('接続できませんでした。アプリ番号を確認してください');return}
-    var bar=$('ghLoginBar'); if(!bar)return;
+    var bar=$('ghLoginContents'); if(!bar)return;
     bar.innerHTML='<span>GitHubの画面でこのコードを入力してください：</span><b style="font-size:20px;letter-spacing:.08em">'+d.user_code+'</b><a href="'+d.verification_uri+'" target="_blank" rel="noopener" style="background:#0c3b2e;color:#fff;padding:9px 14px;border-radius:8px;text-decoration:none;font-weight:800">GitHubを開く</a><span id="ghLoginMsg" style="font-size:12.5px;font-weight:700">承認を待っています…</span>';
     var interval=(d.interval||5)+1, deadline=Date.now()+((d.expires_in||900)*1000);
     (function poll(){
@@ -689,7 +712,7 @@ function startLogin(){
       relayPost('/login/oauth/access_token',{client_id:loginCfg.clientId,device_code:d.device_code,grant_type:'urn:ietf:params:oauth:grant-type:device_code'}).then(function(t){
         if(t&&t.access_token){
           applyToken(t.access_token); if(t.refresh_token){auth.refresh=t.refresh_token;saveAuth()}
-          fetch('https://api.github.com/user',{headers:{'Authorization':'Bearer '+t.access_token,'Accept':'application/vnd.github+json'}}).then(function(r){return r.json()}).then(function(u){auth.user=(u&&u.login)||'';saveAuth();renderLoginBar();status('ログインしました'+(auth.user?'：@'+auth.user:'')+'。最新のデータを読み込みます…',true);autoLoad(true)}).catch(function(){renderLoginBar();autoLoad(true)});
+          fetch('https://api.github.com/user',{headers:{'Authorization':'Bearer '+t.access_token,'Accept':'application/vnd.github+json'}}).then(function(r){return r.json()}).then(function(u){auth.user=(u&&u.login)||'';saveAuth();renderLoginBar();reportSend('GitHubにログインしました。もう一度「確認に出す」または「仮サイトに公開」を押してください。')}).catch(function(){renderLoginBar();reportSend('ログイン情報を更新しました。もう一度送信してください。')});
         } else if(t&&t.error==='slow_down'){interval+=5;setTimeout(poll,interval*1000)}
         else if(t&&t.error==='authorization_pending'){setTimeout(poll,interval*1000)}
         else if(t&&t.error){renderLoginBar();loginMsg('ログインできませんでした：'+t.error)}
@@ -706,7 +729,7 @@ function autoLoad(force){
     var local=lsGet(CFG.key)||'';
     if(hashStr(JSON.stringify(d))===hashStr(local)){lsSet('ghBase_'+CFG.id,hashStr(local));return;}
     var sh=lsGet('ghSyncHash_'+CFG.id);
-    if(local&&sh&&hashStr(local)!==sh){status('この端末に未送信の編集があるため、自動読み込みを止めました。先に「GitHubへ保存する」か保存ボタンで送信してください');return}
+    if(local&&(!sh||hashStr(local)!==sh)){status('この端末に未送信の編集があるため、自動読み込みを止めました。先に「GitHubへ保存する」か保存ボタンで送信してください');return}
     try{if(sessionStorage.getItem('ghAuto_'+CFG.id)==='1'&&!force)return; sessionStorage.setItem('ghAuto_'+CFG.id,'1')}catch(e){}
     lsSet(CFG.key,JSON.stringify(d)); lsSet('ghSyncHash_'+CFG.id,hashStr(JSON.stringify(d))); lsSet('ghBase_'+CFG.id,hashStr(JSON.stringify(d)));
     status('GitHubの最新データを読み込みました',true);
@@ -719,7 +742,7 @@ if(det){
   det.appendChild(extra);
   field('ghClientId', loginCfg.clientId||''); field('ghRelay', loginCfg.relay||'');
   ['ghClientId','ghRelay'].forEach(function(id){var el=$(id); if(el) el.addEventListener('change',saveLoginCfg)});
-  var bar=document.createElement('div'); bar.id='ghLoginBar';
+  var bar=document.createElement('details'); bar.id='ghLoginBar';bar.innerHTML='<summary>GitHubへの接続</summary><div id="ghLoginContents"></div>';
   bar.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#eef4f0;border:1.5px solid #0c3b2e;border-radius:10px;padding:12px 14px;margin:12px 0';
   var main=document.querySelector('main');
   if(main) main.insertBefore(bar, main.firstChild); else det.parentNode.insertBefore(bar, det);
