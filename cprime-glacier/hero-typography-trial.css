@@ -1,0 +1,46 @@
+.hero .hero-kicker {
+  max-inline-size: 100%;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: clamp(10px, 1.05vw, 12px);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: .14em;
+  text-wrap: balance;
+  gap: clamp(6px, 1vw, 12px);
+}
+
+.hero .hero-kicker::before,
+.hero .hero-kicker::after {
+  flex: 0 0 clamp(10px, 2.4vw, 34px);
+}
+
+.hero .hg-center h1 {
+  margin-block-start: clamp(16px, 2.2vw, 28px);
+  font-size: clamp(32px, 7.25vw, 76px);
+  line-height: .98;
+  letter-spacing: .018em;
+}
+
+.hero .hg-center h1 .thin {
+  font-size: clamp(15px, 1.85vw, 23px);
+  line-height: 1.25;
+  letter-spacing: .08em;
+  margin-block: 8px 10px;
+}
+
+.hero .hero-lead {
+  max-inline-size: 38em;
+  margin-block-start: clamp(18px, 2vw, 26px);
+  font-family: "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", Meiryo, "Noto Sans JP", sans-serif;
+  font-size: clamp(15px, 1.3vw, 16px);
+  font-weight: 400;
+  line-height: 1.8;
+  letter-spacing: .018em;
+  line-break: strict;
+  word-break: auto-phrase;
+  text-wrap: balance;
+}
+
+.hero .hero-lead .hero-sentence {
+  display: block;
+}
