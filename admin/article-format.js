@@ -43,9 +43,9 @@ function colorArticleSpeakers(container,credits){
  const edits=new Map();
  let line='',segments=[];
  function finish(){
-   const leading=line.match(/^[ \t\u00a0\u3000]*/)[0].length;
+   const leading=line.match(/^[^\S\r\n]*/u)[0].length;
    const text=line.slice(leading);
-   const name=ordered.find(value=>text.startsWith(value)&&/^[ \t\u00a0\u3000：:]/.test(text.slice(value.length)));
+   const name=ordered.find(value=>text.startsWith(value)&&/^(?:[^\S\r\n]|[：:])/u.test(text.slice(value.length)));
    if(name)for(const segment of segments){
      const start=Math.max(segment.offset,leading),end=Math.min(segment.offset+segment.length,leading+name.length);
      if(start>=end)continue;

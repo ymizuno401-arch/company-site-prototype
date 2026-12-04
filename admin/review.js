@@ -35,7 +35,7 @@
   const thumb=safeUrl(data.thumb,true);if(thumb){const img=document.createElement('img');img.src=thumb;img.alt='';body.before(img)}
   const template=document.createElement('template');template.innerHTML=String(data.body||'');
   for(const node of template.content.childNodes)copy(node,body);
-  if(Array.isArray(data.speakers))colorArticleSpeakers(body,data.speakers);
+  if(Array.isArray(data.speakers)&&typeof colorArticleSpeakers==='function')colorArticleSpeakers(body,data.speakers);
   if(Array.isArray(data.blocks))for(const block of data.blocks){
    if(!block||!['image','video','youtube','book','event'].includes(block.type))continue;
    const part=document.createElement('section');
